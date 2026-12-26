@@ -3597,13 +3597,15 @@ async function sync(read){
  const H={Authorization:'Bearer '+c.token,'Content-Type':'application/json'},mine=all[c.name.toLowerCase()];
  if(read){const r=await fetch(url+'?pageSize=300',{headers:H});if(!r.ok){online=false;why='erreur '+r.status;throw 0}const j=await r.json();others={};
   (j.documents||[]).forEach(d=>{try{const x=JSON.parse(d.fields.data.stringValue),key=x.name.toLowerCase();others[key]=x;
-   if(key===c.name.toLowerCase()){const a=rec(c.name);if((x.r||0)<(a.r||0)){others[key]=a;return}if((x.r||0)>(a.r||0)){a.m={};a.bal=0;a.best=0;a.r=x.r}for(const k in x.m){const s=slot(a,k);s.n=Math.max(s.n,x.m[k].n);s.w=Math.max(s.w,x.m[k].w);s.t=Math.max(s.t||0,x.m[k].t||0);s.g=Math.max(s.g||0,x.m[k].g||0)}if(!a.bal)a.bal=x.bal;a.best=Math.max(a.best||0,x.best||0,x.bal||0);put('rp:stats',all)}}catch(e){}});online=true;loaded=c.uid}
+   if(key===c.name.toLowerCase()){const a=rec(c.name);if((x.r||0)<(a.r||0)){others[key]=a;return}if((x.r||0)>(a.r||0)){a.m={};a.bal=0;a.best=0;a.r=x.r}for(const k in x.m){const s=slot(a,k);s.n=Math.max(s.n,x.m[k].n);s.w=Math.max(s.w,x.m[k].w);s.t=Math.max(s.t||0,x.m[k].t||0);s.g=Math.max(s.g||0,x.m[k].g||0)}if(!a.bal)a.bal=x.bal;if(x.gifts){const ids=new Set((a.gifts||[]).map(y=>y.id));a.gifts=(a.gifts||[]).concat(x.gifts.filter(y=>!ids.has(y.id))).slice(-100)}a.best=Math.max(a.best||0,x.best||0,x.bal||0);put('rp:stats',all)}}catch(e){}});online=true;loaded=c.uid}
  const own=mine||all[c.name.toLowerCase()];
  if(own){const r=await fetch(url+'/'+c.uid,{method:'PATCH',headers:H,body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(own)}}})});if(r.ok){dirty=false;others[c.name.toLowerCase()]=own}else online=false}
 }
 setInterval(()=>{const n=me();if(n){const r=all[n.toLowerCase()];if(!r||r.bal!==__R(balance))mark(()=>{})}},3000);
 setInterval(()=>{if(dirty)sync(false).catch(()=>{})},10000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)sync(false).catch(()=>{})});
+/* cadeaux admin : rangés dans la fiche de Qolux */
+window.__gift=async(to,v)=>{const c=await window.__rpCloud();if(!loaded)await sync(true);const r=rec(c.name);r.gifts=(r.gifts||[]).concat({id:Date.now(),to,v}).slice(-100);put('rp:stats',all);dirty=true;await sync(false);return online};
 /* nouvelle partie : on sort du top jusqu'à la prochaine mise */
 window.__rankReset=n=>{try{window.__freeReset&&window.__freeReset(n)}catch(e){}try{sideTot=0;el('sideStat').textContent=''}catch(e){}n=n||(get('rp:cloud')||{}).name||get('rp:last');if(!n)return;const r=rec(n);r.m={};r.bal=0;r.best=0;r.r=Date.now();others[n.toLowerCase()]=r;put('rp:stats',all);dirty=true;sync(false).catch(()=>{})};
 /* écran */
@@ -3783,20 +3785,42 @@ bar.onclick=e=>{const b=e.target.closest('[data-b]');if(b){bar.hidden=true;sig='
 <script id="qx-admin">
 (()=>{
 const g=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pseudo=()=>String((typeof user==='string'&&user)||(g('rp:cloud')||{}).name||g('rp:last')||'').trim();
 const moi=()=>['qolux','colux'].includes(pseudo().toLowerCase());
-const btn=document.createElement('button');btn.className='goldbtn';btn.textContent='👑 ADMIN';
-const p=document.createElement('div');p.className='panel';p.hidden=true;p.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:2147483000;width:min(90vw,320px);padding:14px;text-align:center;background:#1b1424';
-p.innerHTML='<b>👑 PANNEAU ADMIN</b><p></p><input type="number" min="1" step="1" placeholder="Montant en €" style="width:140px"><br><button class="goldbtn" data-add>AJOUTER À MON SOLDE</button><button class="goldbtn" data-x>FERMER</button>';
-document.body.append(p);
-/* bouton dans le jeu, en bas à droite, visible seulement pour Qolux */
-btn.hidden=true;btn.style.cssText='position:fixed;right:8px;bottom:190px;z-index:8000';document.body.append(btn);
-let ok=false,qui=pseudo();
-btn.onclick=()=>{p.hidden=!p.hidden};
-p.querySelector('[data-x]').onclick=()=>{p.hidden=true};
-p.querySelector('[data-add]').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!moi()||!(v>0&&v<=1e8))return alert('Montant invalide.');
- const m=document.getElementById('rpMenu');if(m&&!m.hidden)document.getElementById('rpGo').click(); /* charge la partie avant d'ajouter */
- setTimeout(()=>{balance+=v;updateBalance();i.value='';p.hidden=true;toast('👑 +'+fmt(v))},300)};
-setInterval(()=>{const m=document.getElementById('rpMenu'),show=moi()&&(!m||m.hidden);btn.hidden=!show;if(!show)p.hidden=true},400);
+const enJeu=()=>{const m=document.getElementById('rpMenu');return !m||m.hidden};
+const URL_S='https://firestore.googleapis.com/v1/projects/obsidia-palace/databases/(default)/documents/scores';
+const st=document.createElement('style');
+st.textContent='#qxb{position:fixed;right:8px;bottom:190px;z-index:8000}#qxp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9500;width:min(94vw,380px);max-height:82vh;overflow:auto;border-radius:20px;border:3px solid #ffd34d;background:linear-gradient(160deg,#3b1670,#141035);color:#fff;font:14px Arial;text-align:center}#qxp[hidden],#qxb[hidden]{display:none}#qxp header{padding:14px;font:bold 20px Georgia;background:linear-gradient(90deg,#ff4f9a,#ffb02e,#35d6a4)}#qxp section{margin:10px;padding:10px;border-radius:14px;background:#ffffff18}#qxp h4{margin:0 0 6px;color:#ffe37a}#qxp button{margin:4px;padding:10px 12px;border:0;border-radius:12px;color:#fff;font-weight:bold;background:#7b4dff}#qxp .v{background:#12a66a}#qxp .r{background:#d63a55}#qxp input{width:80%;margin:4px;padding:9px;border:0;border-radius:10px;font-size:16px}';
+document.head.appendChild(st);
+const btn=document.createElement('button');btn.id='qxb';btn.className='goldbtn';btn.textContent='👑 ADMIN';btn.hidden=true;
+const p=document.createElement('div');p.id='qxp';p.hidden=true;
+p.innerHTML='<header>👑 Panneau de Qolux</header>'+
+'<section><h4>💰 Mon argent</h4><button class="v" data-a="100">+100 €</button><button class="v" data-a="1000">+1 000 €</button><button class="v" data-a="10000">+10 000 €</button><input id="qxm" type="number" inputmode="decimal" placeholder="Montant en €"><button class="v" data-a="plus">Ajouter</button><button class="r" data-a="moins">Retirer</button><button data-a="fixer">Mettre ce solde</button></section>'+
+'<section><h4>🎁 Offrir à un joueur</h4><input id="qxn" list="qxl" placeholder="Pseudo du joueur"><datalist id="qxl"></datalist><input id="qxg" type="number" inputmode="decimal" placeholder="Montant en €"><button class="v" data-a="offrir">Envoyer</button></section>'+
+'<section><h4>🎰 Bonus et tests</h4><button data-a="bonus">Recharger mes bonus gratuits</button><button data-a="unlock">Débloquer les dénominations</button></section>'+
+'<button class="r" data-a="x">Fermer</button>';
+document.body.append(btn,p);
+const solde=v=>{balance=Math.max(0,Math.min(1e12,v));updateBalance();toast('👑 Solde : '+fmt(balance))};
+const num=id=>{const v=Math.round(+p.querySelector(id).value*100)/100;return v>0&&v<=1e8?v:0};
+const lire=async c=>{const r=await fetch(URL_S+'?pageSize=300',{headers:{Authorization:'Bearer '+c.token}});if(!r.ok)throw 0;
+ return((await r.json()).documents||[]).map(d=>{try{return JSON.parse(d.fields.data.stringValue)}catch(e){return null}}).filter(x=>x&&x.name)};
+btn.onclick=async()=>{p.hidden=!p.hidden;try{const c=await window.__rpCloud();if(!c||p.hidden)return;const l=p.querySelector('#qxl');l.innerHTML='';(await lire(c)).forEach(x=>{const o=document.createElement('option');o.value=x.name;l.append(o)})}catch(e){}};
+const offrir=async()=>{const to=p.querySelector('#qxn').value.trim(),v=num('#qxg');if(!to||!v)return alert('Mets un pseudo et un montant.');
+ const c=window.__rpCloud&&await window.__rpCloud();if(!c)return alert('Pour envoyer, ton compte Qolux doit être un compte en ligne.');
+ if(!await window.__gift(to.toLowerCase(),v))return alert('Envoi refusé par le serveur.');
+ p.querySelector('#qxg').value='';alert('Cadeau envoyé à '+to+'.')};
+p.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!moi())return;const a=b.dataset.a;
+ if(a==='x')p.hidden=true;else if(+a)solde(balance+ +a);
+ else if(a==='plus'||a==='moins'||a==='fixer'){const v=num('#qxm');if(!v)return alert('Écris un montant.');solde(a==='plus'?balance+v:a==='moins'?balance-v:v)}
+ else if(a==='offrir')offrir().catch(()=>alert('Connexion impossible.'));
+ else if(a==='bonus'){window.__freeReset(pseudo());put('xtuto:'+pseudo().toLowerCase(),1);p.hidden=true;document.getElementById('trocp').hidden=true;document.getElementById('trocbtn').click()}
+ else if(a==='unlock'){window.__peakBalance=1e12;updateBalance();showScreen('slots');p.hidden=true;toast('🔓 Dénominations débloquées')}};
+setInterval(()=>{const show=moi()&&enJeu();btn.hidden=!show;if(!show)p.hidden=true},400);
+/* chaque joueur en ligne récupère les cadeaux de Qolux */
+const recevoir=async()=>{const c=window.__rpCloud&&await window.__rpCloud();if(!c||!enJeu())return;const n=c.name.toLowerCase(),K='rp:cadeaux:'+n;
+ const q=(await lire(c)).find(x=>x.name.toLowerCase()==='qolux');if(!q||!q.gifts)return;
+ for(const x of q.gifts){const vu=g(K)||[];if(x.to!==n||vu.includes(x.id)||!(x.v>0&&x.v<=1e8))continue;put(K,vu.concat(x.id));balance+=x.v;updateBalance();toast('🎁 Qolux t’offre '+fmt(x.v))}};
+setInterval(()=>recevoir().catch(()=>{}),20000);setTimeout(()=>recevoir().catch(()=>{}),5000);
 })();
 </script>
