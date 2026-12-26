@@ -292,7 +292,7 @@ input,select{border:1px solid #d7b16b!important;background:linear-gradient(#1710
 <div id="toast"></div><div id="win"></div>
 <script>
 const $=id=>document.getElementById(id);
-const __C=x=>x>0?Math.max(1,Math.round(x)):0,__Cc=x=>Math.ceil(x-1e-6),__R=x=>Math.round(x*100)/100,__W=x=>__R(x);
+const __C=x=>x>0?Math.max(1,Math.round(x)):0,__Cc=x=>Math.ceil(x-1e-6),__R=x=>Math.round(x*100)/100,__W=x=>__R(x*(window.__mult||1));
 let balance=100,busy=false;
 window.__peakBalance=balance; // Les paliers sont recalculés à chaque lancement et ne sont jamais sauvegardés.
 function fmt(n){return __R(n).toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(__R(n))?0:2,maximumFractionDigits:2})+' €'}
@@ -443,7 +443,7 @@ async function spinNow(){
  if(!(lb>0))return toast('Choisis une mise.');if(total>balance)return toast('Solde insuffisant !');
  balance-=total;updateBalance();busy=true;$('spinSlots').disabled=true;clearLines();let fs=0,first=true,sum=0;
  do{const free=!first;if(free)fs--;$('fsBar').textContent=free?'TOURS GRATUITS : '+fs+' restants • gains x2':'';$('slotResult').textContent='LES ROULEAUX TOURNENT...';
-  const g=grid(M);await spinAnim(M,g,free||turbo);const r=evalGrid(M,g,nl);
+  let g=grid(M);if(window.__luck&&!evalGrid(M,g,nl).t&&Math.random()<window.__luck)g=grid(M);await spinAnim(M,g,free||turbo);const r=evalGrid(M,g,nl);
   const w=__W(lb*r.t*(free?2:1)+(M.kind!=='loup'&&r.sc>=3?total*M.sc[r.sc-3]:0));sum+=w;if(w)payout(w);
   $('slotResult').textContent=r.wins.length||(M.kind!=='loup'&&r.sc>=3)?r.wins.slice(0,5).map(x=>M.s[x.s][0]+' x'+x.n+(x.li!==undefined?' (ligne '+(x.li+1)+')':' ('+x.ways+' voies)')).join(' • ')+(M.kind!=='loup'&&r.sc>=3?' • '+r.sc+' '+M.sp[1]+' SCATTER':'')+' — GAIN : +'+fmt(w):'Pas de gain';
   if(w>=total*10){coinRain(50);banner('BIG WIN ! +'+fmt(w));const sm=document.querySelector('.slot-machine');sm.classList.remove('shake');void sm.offsetWidth;sm.classList.add('shake')}else if(w&&!free)banner('+'+fmt(w));
@@ -670,7 +670,7 @@ async function finish(){bjBusy=true;buttons(false);await wait(500);holeEl.replac
  if(!dbj&&hands.some(h=>(h.hid||value(h.cards)<=21)&&!h.sur&&!nat(h)))while(value(dealer)<17){const c=draw();dealer.push(c);await deal($('dealerCards'),c)}
  const d=value(dealer);$('dealerTotal').textContent='TOTAL : '+d;await wait(900);for(const h of hands)if(h.hid){h.hidEl.replaceWith(h.hidEl=cardNode(h.hid));h.hidEl.classList.add('flip');h.hid=null;totals();await wait(800)}let gain=0,stake=0;
  const res=hands.map(h=>{const p=value(h.cards);let m,t;if(h.sur){m=.5;t='ABANDON'}else if(nat(h)){m=dbj?1:2.5;t=dbj?'ÉGALITÉ':'BLACKJACK !'}else if(h.fd&&d>21){m=2.1;t='GAGNÉ (CROUPIER SAUTE)'}else if(p>21||dbj){m=0;t='PERDU'}else if(d>21||p>d){m=h.fd?2.1:2;t='GAGNÉ'+(h.fd?' (BONUS FACE CACHÉE)':'')}else if(p===d){m=1;t='ÉGALITÉ'}else{m=0;t='PERDU'}gain+=__C(h.bet*m);stake+=h.bet;return t});
- bjActive=bjBusy=false;totals();payout(gain);if(ins){stake+=ins;if(dbj){payout(ins*3);gain+=ins*3}}if(gain>stake)banner((hands.some(nat)?'BLACKJACK ! +':'GAGNÉ ! +')+fmt(gain-stake));
+ if(gain>stake)gain=__R(gain+(gain-stake)*((window.__mult||1)-1));bjActive=bjBusy=false;totals();payout(gain);if(ins){stake+=ins;if(dbj){payout(ins*3);gain+=ins*3}}if(gain>stake)banner((hands.some(nat)?'BLACKJACK ! +':'GAGNÉ ! +')+fmt(gain-stake));
  bjMessage(res.join(' / ')+' • RÉCUPÉRÉ : '+fmt(gain));$('bjStart').disabled=false}
 updateBalance();
 </script>
@@ -3597,7 +3597,7 @@ async function sync(read){
  const H={Authorization:'Bearer '+c.token,'Content-Type':'application/json'},mine=all[c.name.toLowerCase()];
  if(read){const r=await fetch(url+'?pageSize=300',{headers:H});if(!r.ok){online=false;why='erreur '+r.status;throw 0}const j=await r.json();others={};
   (j.documents||[]).forEach(d=>{try{const x=JSON.parse(d.fields.data.stringValue),key=x.name.toLowerCase();others[key]=x;
-   if(key===c.name.toLowerCase()){const a=rec(c.name);if((x.r||0)<(a.r||0)){others[key]=a;return}if((x.r||0)>(a.r||0)){a.m={};a.bal=0;a.best=0;a.r=x.r}for(const k in x.m){const s=slot(a,k);s.n=Math.max(s.n,x.m[k].n);s.w=Math.max(s.w,x.m[k].w);s.t=Math.max(s.t||0,x.m[k].t||0);s.g=Math.max(s.g||0,x.m[k].g||0)}if(!a.bal)a.bal=x.bal;if(x.gifts){const ids=new Set((a.gifts||[]).map(y=>y.id));a.gifts=(a.gifts||[]).concat(x.gifts.filter(y=>!ids.has(y.id))).slice(-100)}a.best=Math.max(a.best||0,x.best||0,x.bal||0);put('rp:stats',all)}}catch(e){}});online=true;loaded=c.uid}
+   if(key===c.name.toLowerCase()){const a=rec(c.name);if((x.r||0)<(a.r||0)){others[key]=a;return}if((x.r||0)>(a.r||0)){a.m={};a.bal=0;a.best=0;a.r=x.r}for(const k in x.m){const s=slot(a,k);s.n=Math.max(s.n,x.m[k].n);s.w=Math.max(s.w,x.m[k].w);s.t=Math.max(s.t||0,x.m[k].t||0);s.g=Math.max(s.g||0,x.m[k].g||0)}if(!a.bal)a.bal=x.bal;if(x.event&&(!a.event||x.event.id>a.event.id))a.event=x.event;if(x.gifts){const ids=new Set((a.gifts||[]).map(y=>y.id));a.gifts=(a.gifts||[]).concat(x.gifts.filter(y=>!ids.has(y.id))).slice(-100)}a.best=Math.max(a.best||0,x.best||0,x.bal||0);put('rp:stats',all)}}catch(e){}});online=true;loaded=c.uid}
  const own=mine||all[c.name.toLowerCase()];
  if(own){const r=await fetch(url+'/'+c.uid,{method:'PATCH',headers:H,body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(own)}}})});if(r.ok){dirty=false;others[c.name.toLowerCase()]=own}else online=false}
 }
@@ -3606,6 +3606,7 @@ setInterval(()=>{if(dirty)sync(false).catch(()=>{})},10000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)sync(false).catch(()=>{})});
 /* cadeaux admin : rangés dans la fiche de Qolux */
 window.__gift=async(to,v)=>{const c=await window.__rpCloud();if(!loaded)await sync(true);const r=rec(c.name);r.gifts=(r.gifts||[]).concat({id:Date.now(),to,v}).slice(-100);put('rp:stats',all);dirty=true;await sync(false);return online};
+window.__event=async e=>{const c=await window.__rpCloud();if(!loaded)await sync(true);rec(c.name).event=e;put('rp:stats',all);dirty=true;await sync(false);return online};
 /* nouvelle partie : on sort du top jusqu'à la prochaine mise */
 window.__rankReset=n=>{try{window.__freeReset&&window.__freeReset(n)}catch(e){}try{sideTot=0;el('sideStat').textContent=''}catch(e){}n=n||(get('rp:cloud')||{}).name||get('rp:last');if(!n)return;const r=rec(n);r.m={};r.bal=0;r.best=0;r.r=Date.now();others[n.toLowerCase()]=r;put('rp:stats',all);dirty=true;sync(false).catch(()=>{})};
 /* écran */
@@ -3799,6 +3800,7 @@ p.innerHTML='<header>👑 Panneau de Qolux</header>'+
 '<section><h4>💰 Mon argent</h4><button class="v" data-a="100">+100 €</button><button class="v" data-a="1000">+1 000 €</button><button class="v" data-a="10000">+10 000 €</button><input id="qxm" type="number" inputmode="decimal" placeholder="Montant en €"><button class="v" data-a="plus">Ajouter</button><button class="r" data-a="moins">Retirer</button><button data-a="fixer">Mettre ce solde</button></section>'+
 '<section><h4>🎁 Offrir à un joueur</h4><input id="qxn" list="qxl" placeholder="Pseudo du joueur"><datalist id="qxl"></datalist><input id="qxg" type="number" inputmode="decimal" placeholder="Montant en €"><button class="v" data-a="offrir">Envoyer</button></section>'+
 '<section><h4>🎰 Bonus et tests</h4><button data-a="bonus">Recharger mes bonus gratuits</button><button data-a="unlock">Débloquer les dénominations</button></section>'+
+'<section><h4>🎉 Événements pour tous (10 min)</h4><button data-a="luck">🍀 Chance boostée</button><button data-a="m15">💸 Gains x1,5</button><button data-a="m2">🔥 Gains x2</button><button class="r" data-a="stop">Arrêter</button><input id="qxr" type="number" inputmode="decimal" placeholder="Montant pour chacun en €"><button class="v" data-a="pluie">🌧️ Pluie d’argent</button></section>'+
 '<button class="r" data-a="x">Fermer</button>';
 document.body.append(btn,p);
 const solde=v=>{balance=Math.max(0,Math.min(1e12,v));updateBalance();toast('👑 Solde : '+fmt(balance))};
@@ -3810,17 +3812,24 @@ const offrir=async()=>{const to=p.querySelector('#qxn').value.trim(),v=num('#qxg
  const c=window.__rpCloud&&await window.__rpCloud();if(!c)return alert('Pour envoyer, ton compte Qolux doit être un compte en ligne.');
  if(!await window.__gift(to.toLowerCase(),v))return alert('Envoi refusé par le serveur.');
  p.querySelector('#qxg').value='';alert('Cadeau envoyé à '+to+'.')};
+const evenement=async a=>{let ok;
+ if(a==='pluie'){const v=num('#qxr');if(!v)return alert('Écris un montant.');ok=await window.__gift('*',v)}
+ else ok=await window.__event({id:Date.now(),luck:a==='luck'?.35:0,mult:a==='m15'?1.5:a==='m2'?2:1,until:a==='stop'?0:Date.now()+600000});
+ if(!ok)return alert('Envoi refusé par le serveur.');await recevoir();alert('C’est lancé !')};
+const banniere=document.createElement('div');banniere.hidden=true;banniere.style.cssText='position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:9400;padding:6px 14px;border-radius:20px;background:linear-gradient(90deg,#ff4f9a,#ffb02e);color:#fff;font:bold 13px Arial;white-space:nowrap;pointer-events:none';document.body.append(banniere);
 p.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!moi())return;const a=b.dataset.a;
  if(a==='x')p.hidden=true;else if(+a)solde(balance+ +a);
  else if(a==='plus'||a==='moins'||a==='fixer'){const v=num('#qxm');if(!v)return alert('Écris un montant.');solde(a==='plus'?balance+v:a==='moins'?balance-v:v)}
+ else if(['luck','m15','m2','stop','pluie'].includes(a))evenement(a).catch(()=>alert('Il faut un compte en ligne.'));
  else if(a==='offrir')offrir().catch(()=>alert('Connexion impossible.'));
  else if(a==='bonus'){window.__freeReset(pseudo());put('xtuto:'+pseudo().toLowerCase(),1);p.hidden=true;document.getElementById('trocp').hidden=true;document.getElementById('trocbtn').click()}
  else if(a==='unlock'){window.__peakBalance=1e12;updateBalance();showScreen('slots');p.hidden=true;toast('🔓 Dénominations débloquées')}};
 setInterval(()=>{const show=moi()&&enJeu();btn.hidden=!show;if(!show)p.hidden=true},400);
 /* chaque joueur en ligne récupère les cadeaux de Qolux */
 const recevoir=async()=>{const c=window.__rpCloud&&await window.__rpCloud();if(!c||!enJeu())return;const n=c.name.toLowerCase(),K='rp:cadeaux:'+n;
- const q=(await lire(c)).find(x=>x.name.toLowerCase()==='qolux');if(!q||!q.gifts)return;
- for(const x of q.gifts){const vu=g(K)||[];if(x.to!==n||vu.includes(x.id)||!(x.v>0&&x.v<=1e8))continue;put(K,vu.concat(x.id));balance+=x.v;updateBalance();toast('🎁 Qolux t’offre '+fmt(x.v))}};
+ const q=(await lire(c)).find(x=>x.name.toLowerCase()==='qolux');if(!q)return;const ev=q.event&&q.event.until>Date.now()?q.event:null;
+ window.__mult=ev?Math.min(2,ev.mult||1):1;window.__luck=ev?ev.luck||0:0;banniere.hidden=!ev;if(ev)banniere.textContent=ev.luck?'🍀 CHANCE BOOSTÉE':'💸 GAINS x'+String(window.__mult).replace('.',',');
+ for(const x of q.gifts||[]){const vu=g(K)||[];if((x.to!==n&&!(x.to==='*'&&Date.now()-x.id<864e5))||vu.includes(x.id)||!(x.v>0&&x.v<=1e8))continue;put(K,vu.concat(x.id));balance+=x.v;updateBalance();toast('🎁 Qolux t’offre '+fmt(x.v))}};
 setInterval(()=>recevoir().catch(()=>{}),20000);setTimeout(()=>recevoir().catch(()=>{}),5000);
 })();
 </script>
