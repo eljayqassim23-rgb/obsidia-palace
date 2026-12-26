@@ -3791,20 +3791,20 @@ p.innerHTML='<b>👑 PANNEAU ADMIN</b><p></p><input type="number" min="1" step="
 document.body.append(p);
 /* bouton dans le jeu, en bas à droite, visible seulement pour Qolux */
 btn.hidden=true;btn.style.cssText='position:fixed;right:8px;bottom:190px;z-index:8000';document.body.append(btn);
-let ok=false;
+let ok=false,qui=pseudo();
 /* le code = le mot de passe du compte Qolux (en ligne, sinon sur ce téléphone) */
 const hex=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(v=>v.toString(16).padStart(2,'0')).join('');
-const verif=async pw=>{if(g('rp:cloud')){const email='u'+(await hex('obsidia:qolux')).slice(0,30)+'@obsidia-palace.app';
-  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});return r.ok}
- const acc=g('rp:acc:qolux');return !!acc&&await hex(acc.salt+':'+pw)===acc.h};
-btn.onclick=async()=>{if(!moi())return alert('Réservé à Qolux. Pseudo connecté : '+(pseudo()||'aucun'));
- if(!ok){const pw=prompt('Mot de passe du compte Qolux :');if(!pw)return;
+const verif=async pw=>{for(const n of ['qolux','colux']){const acc=g('rp:acc:'+n);if(acc&&await hex(acc.salt+':'+pw)===acc.h)return true;
+  const email='u'+(await hex('obsidia:'+n)).slice(0,30)+'@obsidia-palace.app';
+  try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});if(r.ok)return true}catch(e){}}
+ return false};
+btn.onclick=async()=>{ if(!ok){const pw=prompt('Mot de passe du compte Qolux :');if(!pw)return;
   try{if(!await verif(pw))return alert('Mot de passe incorrect.')}catch(e){return alert('Connexion impossible, réessaie.')}ok=true}
  p.hidden=false};
 p.querySelector('[data-x]').onclick=()=>{p.hidden=true};
-p.querySelector('[data-add]').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!moi()||!(v>0&&v<=1e8))return alert('Montant invalide.');
+p.querySelector('[data-add]').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!ok||!(v>0&&v<=1e8))return alert('Montant invalide.');
  const m=document.getElementById('rpMenu');if(m&&!m.hidden)document.getElementById('rpGo').click(); /* charge la partie avant d'ajouter */
  setTimeout(()=>{balance+=v;updateBalance();i.value='';p.hidden=true;toast('👑 +'+fmt(v))},300)};
-setInterval(()=>{const m=document.getElementById('rpMenu'),show=moi()&&(!m||m.hidden);btn.hidden=!show;if(!moi())ok=false;if(!show)p.hidden=true},400);
+setInterval(()=>{const m=document.getElementById('rpMenu'),show=!m||m.hidden;btn.hidden=!show;if(pseudo()!==qui){qui=pseudo();ok=false;p.hidden=true}if(!show)p.hidden=true},400);
 })();
 </script>
