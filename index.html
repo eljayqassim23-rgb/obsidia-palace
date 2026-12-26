@@ -656,20 +656,20 @@ $('bjInsure').onclick=()=>{if(!bjActive||bjBusy||ins)return;const c=Math.floor(h
 $('bjSur').onclick=()=>act(h=>{h.sur=h.done=true});
 async function act(fn){if(!bjActive||bjBusy)return;bjBusy=true;buttons(false);if(!peeked){peeked=true;if(value(dealer)===21)return finish()}await fn(hands[cur]);
  const h=hands[cur];if(h.done||value(h.cards)>=21)await next();else{bjBusy=false;buttons(true)}}
-async function next(){if(cur<hands.length-1){cur++;totals();const h=hands[cur];if(h.cards.length<2)await give(h);if(h.aces||value(h.cards)===21)return next();bjBusy=false;bjMessage('MAIN '+(cur+1));buttons(true)}else await finish()}
+async function next(){if(cur<hands.length-1){cur++;totals();const h=hands[cur];if(h.cards.length<2)await give(h);if(h.aces||value(h.cards)===21)return next();bjBusy=false;bjMessage('BOX '+(h.bid+1)+(h.split?' (SPLIT)':'')+' : CARTE OU RESTER ?');h.el.scrollIntoView({behavior:'smooth',block:'nearest'});buttons(true)}else await finish()}
 $('bjHit').onclick=()=>act(give);
 $('bjStand').onclick=()=>act(h=>{h.done=true});
 function askDouble(){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000b';
  d.innerHTML='<div class="panel" style="padding:22px;text-align:center;max-width:350px"><h3 style="margin:0 0 10px">DOUBLER : COMMENT TIRER LA CARTE ?</h3><p class="sub">FACE VISIBLE : tu vois ta carte tout de suite, gain normal.<br>FACE CACHÉE : la carte reste retournée jusqu\'à la fin du tour, mais une victoire paie 5 % de plus.</p><div class="controls"><button class="goldbtn" data-c="up">FACE VISIBLE</button><button class="goldbtn" data-c="down">FACE CACHÉE</button></div><button class="goldbtn" data-c="" style="opacity:.6">ANNULER</button></div>';
  d.onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c===undefined)return;d.remove();res(c)};document.body.appendChild(d)})}
-$('bjDouble').onclick=async()=>{if(!bjActive||bjBusy||$('bjDouble').disabled)return;const c=await askDouble();if(!c)return;act(async h=>{balance-=h.bet;updateBalance();h.bet*=2;h.done=true;h.fd=c==='down';await give(h,c==='down')})};
+$('bjDouble').onclick=async()=>{if(!bjActive||bjBusy||$('bjDouble').disabled)return;const c='down';act(async h=>{balance-=h.bet;updateBalance();h.bet*=2;h.done=true;h.fd=c==='down';await give(h,c==='down')})};
 $('bjSplit').onclick=()=>act(async h=>{balance-=h.bet;updateBalance();const n=newHand(h.bet),c=h.cards.pop();n.bid=h.bid;h.split=n.split=true;n.cards.push(c);n.box.appendChild(h.box.lastChild);h.el.after(n.el);hands.splice(cur+1,0,n);
  if(c.r==='A')h.aces=n.aces=h.done=true;await give(h)});
-async function finish(){bjBusy=true;buttons(false);await wait(500);holeEl.replaceWith(holeEl=cardNode(dealer[1]));holeEl.classList.add('flip');await wait(700);for(const h of hands)if(h.hid){h.hidEl.replaceWith(h.hidEl=cardNode(h.hid));h.hidEl.classList.add('flip');h.hid=null;totals();await wait(800)}
+async function finish(){bjBusy=true;buttons(false);await wait(500);holeEl.replaceWith(holeEl=cardNode(dealer[1]));holeEl.classList.add('flip');await wait(700);
  const nat=h=>!h.split&&h.cards.length===2&&value(h.cards)===21,dbj=dealer.length===2&&value(dealer)===21;
- if(!dbj&&hands.some(h=>value(h.cards)<=21&&!h.sur&&!nat(h)))while(value(dealer)<17){const c=draw();dealer.push(c);await deal($('dealerCards'),c)}
- const d=value(dealer);$('dealerTotal').textContent='TOTAL : '+d;let gain=0,stake=0;
- const res=hands.map(h=>{const p=value(h.cards);let m,t;if(h.sur){m=.5;t='ABANDON'}else if(nat(h)){m=dbj?1:2.5;t=dbj?'ÉGALITÉ':'BLACKJACK !'}else if(p>21||dbj){m=0;t='PERDU'}else if(d>21||p>d){m=h.fd?2.1:2;t='GAGNÉ'+(h.fd?' (BONUS FACE CACHÉE)':'')}else if(p===d){m=1;t='ÉGALITÉ'}else{m=0;t='PERDU'}gain+=__C(h.bet*m);stake+=h.bet;return t});
+ if(!dbj&&hands.some(h=>(h.hid||value(h.cards)<=21)&&!h.sur&&!nat(h)))while(value(dealer)<17){const c=draw();dealer.push(c);await deal($('dealerCards'),c)}
+ const d=value(dealer);$('dealerTotal').textContent='TOTAL : '+d;await wait(900);for(const h of hands)if(h.hid){h.hidEl.replaceWith(h.hidEl=cardNode(h.hid));h.hidEl.classList.add('flip');h.hid=null;totals();await wait(800)}let gain=0,stake=0;
+ const res=hands.map(h=>{const p=value(h.cards);let m,t;if(h.sur){m=.5;t='ABANDON'}else if(nat(h)){m=dbj?1:2.5;t=dbj?'ÉGALITÉ':'BLACKJACK !'}else if(h.fd&&d>21){m=2.1;t='GAGNÉ (CROUPIER SAUTE)'}else if(p>21||dbj){m=0;t='PERDU'}else if(d>21||p>d){m=h.fd?2.1:2;t='GAGNÉ'+(h.fd?' (BONUS FACE CACHÉE)':'')}else if(p===d){m=1;t='ÉGALITÉ'}else{m=0;t='PERDU'}gain+=__C(h.bet*m);stake+=h.bet;return t});
  bjActive=bjBusy=false;totals();payout(gain);if(ins){stake+=ins;if(dbj){payout(ins*3);gain+=ins*3}}if(gain>stake)banner((hands.some(nat)?'BLACKJACK ! +':'GAGNÉ ! +')+fmt(gain-stake));
  bjMessage(res.join(' / ')+' • RÉCUPÉRÉ : '+fmt(gain));$('bjStart').disabled=false}
 updateBalance();
@@ -3761,4 +3761,42 @@ const ref=[...document.querySelectorAll('button')].find(b=>b.textContent.trim().
 const btn=document.createElement('button');btn.id='xskinbtn';btn.type='button';btn.textContent='SKINS';btn.onclick=open;
 if(ref){btn.className=ref.className.replace('active','');ref.after(btn)}else document.body.appendChild(btn);
 }catch(e){console.error('skins',e)}})();
+</script>
+<script id="bj-bar">
+(()=>{
+const st=document.createElement('style');
+st.textContent='#bjBar{position:fixed;left:0;right:0;bottom:0;z-index:9000;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#140c1cf5;border-top:2px solid #ffe14d;text-align:center}#bjBar[hidden]{display:none}#bjBar b{display:block;color:#ffe14d;font:bold 17px Arial;margin-bottom:4px}#bjBar button{margin:3px;min-width:104px}#playerCards .hand.on{outline:4px solid #ffe14d}';
+document.head.appendChild(st);
+const bar=document.createElement('div');bar.id='bjBar';bar.hidden=true;document.body.appendChild(bar);
+let sig='';
+setInterval(()=>{const h=hands[cur],turn=bjActive&&!bjBusy&&h&&$('bjStart').offsetParent;
+ if(!turn){bar.hidden=true;sig='';return}
+ const B=['bjHit','bjStand','bjDouble','bjSplit','bjSur','bjInsure'].filter(id=>!$(id).disabled);
+ const now=cur+':'+h.cards.length+':'+hands.length+':'+B;bar.hidden=false;if(now===sig)return;sig=now;
+ bar.innerHTML='<b>BOX '+(h.bid+1)+(h.split?' (SPLIT)':'')+' · TOTAL '+value(h.cards)+'</b>'+B.map(id=>'<button class="goldbtn" data-b="'+id+'">'+$(id).textContent+'</button>').join('');
+ h.el.scrollIntoView({behavior:'smooth',block:'center'})},200);
+bar.onclick=e=>{const b=e.target.closest('[data-b]');if(b){bar.hidden=true;sig='';$(b.dataset.b).click()}};
+})();
+</script>
+
+
+<script id="qx-admin">
+(()=>{
+const g=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const moi=()=>String((g('rp:cloud')||{}).name||g('rp:last')||'').toLowerCase()==='qolux';
+const btn=document.createElement('button');btn.className='goldbtn';btn.textContent='👑 ADMIN';btn.hidden=true;btn.style.cssText='position:fixed;left:8px;top:8px;z-index:9001';
+const p=document.createElement('div');p.className='panel';p.hidden=true;p.style.cssText='position:fixed;left:8px;top:64px;z-index:9001;width:min(90vw,320px);padding:14px;text-align:center';
+p.innerHTML='<b>👑 PANNEAU ADMIN</b><p></p><input type="number" min="1" step="1" placeholder="Montant en €" style="width:140px"><br><button class="goldbtn">AJOUTER À MON SOLDE</button>';
+document.body.append(btn,p);
+let ok=false;
+/* le code = le mot de passe du compte Qolux (en ligne, sinon sur ce téléphone) */
+const hex=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(v=>v.toString(16).padStart(2,'0')).join('');
+const verif=async pw=>{if(g('rp:cloud')){const email='u'+(await hex('obsidia:qolux')).slice(0,30)+'@obsidia-palace.app';
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});return r.ok}
+ const acc=g('rp:acc:qolux');return !!acc&&await hex(acc.salt+':'+pw)===acc.h};
+btn.onclick=async()=>{if(ok){p.hidden=!p.hidden;return}const pw=prompt('Mot de passe du compte Qolux :');if(!pw)return;
+ try{if(!await verif(pw))return toast('Mot de passe incorrect.')}catch(e){return toast('Connexion impossible, réessaie.')}ok=true;p.hidden=false};
+p.querySelector('button').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!moi()||!(v>0&&v<=1e8))return toast('Montant invalide.');balance+=v;updateBalance();i.value='';toast('👑 +'+fmt(v))};
+setInterval(()=>{const m=document.getElementById('rpMenu'),show=moi()&&(!m||m.hidden);if(!moi())ok=false;btn.hidden=!show;if(!show||!ok)p.hidden=true},500);
+})();
 </script>
