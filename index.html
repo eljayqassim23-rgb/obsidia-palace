@@ -3783,20 +3783,28 @@ bar.onclick=e=>{const b=e.target.closest('[data-b]');if(b){bar.hidden=true;sig='
 <script id="qx-admin">
 (()=>{
 const g=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const moi=()=>String((g('rp:cloud')||{}).name||g('rp:last')||'').toLowerCase()==='qolux';
-const btn=document.createElement('button');btn.className='goldbtn';btn.textContent='👑 ADMIN';btn.hidden=true;btn.style.cssText='position:fixed;left:8px;top:8px;z-index:9001';
-const p=document.createElement('div');p.className='panel';p.hidden=true;p.style.cssText='position:fixed;left:8px;top:64px;z-index:9001;width:min(90vw,320px);padding:14px;text-align:center';
-p.innerHTML='<b>👑 PANNEAU ADMIN</b><p></p><input type="number" min="1" step="1" placeholder="Montant en €" style="width:140px"><br><button class="goldbtn">AJOUTER À MON SOLDE</button>';
-document.body.append(btn,p);
+const pseudo=()=>String((typeof user==='string'&&user)||(g('rp:cloud')||{}).name||g('rp:last')||'').trim();
+const moi=()=>pseudo().toLowerCase()==='qolux';
+const btn=document.createElement('button');btn.className='goldbtn';btn.textContent='👑 ADMIN';
+const p=document.createElement('div');p.className='panel';p.hidden=true;p.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:2147483000;width:min(90vw,320px);padding:14px;text-align:center;background:#1b1424';
+p.innerHTML='<b>👑 PANNEAU ADMIN</b><p></p><input type="number" min="1" step="1" placeholder="Montant en €" style="width:140px"><br><button class="goldbtn" data-add>AJOUTER À MON SOLDE</button><button class="goldbtn" data-x>FERMER</button>';
+document.body.append(p);
+/* bouton dans le jeu, en bas à droite, visible seulement pour Qolux */
+btn.hidden=true;btn.style.cssText='position:fixed;right:8px;bottom:190px;z-index:8000';document.body.append(btn);
 let ok=false;
 /* le code = le mot de passe du compte Qolux (en ligne, sinon sur ce téléphone) */
 const hex=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(v=>v.toString(16).padStart(2,'0')).join('');
 const verif=async pw=>{if(g('rp:cloud')){const email='u'+(await hex('obsidia:qolux')).slice(0,30)+'@obsidia-palace.app';
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});return r.ok}
  const acc=g('rp:acc:qolux');return !!acc&&await hex(acc.salt+':'+pw)===acc.h};
-btn.onclick=async()=>{if(ok){p.hidden=!p.hidden;return}const pw=prompt('Mot de passe du compte Qolux :');if(!pw)return;
- try{if(!await verif(pw))return toast('Mot de passe incorrect.')}catch(e){return toast('Connexion impossible, réessaie.')}ok=true;p.hidden=false};
-p.querySelector('button').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!moi()||!(v>0&&v<=1e8))return toast('Montant invalide.');balance+=v;updateBalance();i.value='';toast('👑 +'+fmt(v))};
-setInterval(()=>{const m=document.getElementById('rpMenu'),show=moi()&&(!m||m.hidden);if(!moi())ok=false;btn.hidden=!show;if(!show||!ok)p.hidden=true},500);
+btn.onclick=async()=>{if(!moi())return alert('Réservé à Qolux. Pseudo connecté : '+(pseudo()||'aucun'));
+ if(!ok){const pw=prompt('Mot de passe du compte Qolux :');if(!pw)return;
+  try{if(!await verif(pw))return alert('Mot de passe incorrect.')}catch(e){return alert('Connexion impossible, réessaie.')}ok=true}
+ p.hidden=false};
+p.querySelector('[data-x]').onclick=()=>{p.hidden=true};
+p.querySelector('[data-add]').onclick=()=>{const i=p.querySelector('input'),v=Math.round(+i.value*100)/100;if(!moi()||!(v>0&&v<=1e8))return alert('Montant invalide.');
+ const m=document.getElementById('rpMenu');if(m&&!m.hidden)document.getElementById('rpGo').click(); /* charge la partie avant d'ajouter */
+ setTimeout(()=>{balance+=v;updateBalance();i.value='';p.hidden=true;toast('👑 +'+fmt(v))},300)};
+setInterval(()=>{const m=document.getElementById('rpMenu'),show=moi()&&(!m||m.hidden);btn.hidden=!show;if(!moi())ok=false;if(!show)p.hidden=true},400);
 })();
 </script>
