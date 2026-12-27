@@ -1752,6 +1752,7 @@ const IT=[['🍀','Trèfle',2],['🧲','Fer à cheval',4],['🐾','Patte porte-b
 const SK=[['','Or',0],['noel','Noël',0],['eme','Émeraude',5],['rub','Rubis',15],['dia','Diamant',30]];
 let S={inv:[0,0,0,0],got:0,spins:0,used:0,skin:''};try{Object.assign(S,JSON.parse(localStorage.getItem('xm26')))}catch(e){}
 const save=()=>{try{localStorage.setItem('xm26',JSON.stringify(S))}catch(e){}};
+window.__giveTroc=(i,n)=>{S.inv[i]+=n;S.got+=n;save()};
 const luck=()=>IT.reduce((a,x,i)=>S.inv[i]?x[2]:a,0);
 const gift=()=>{const d=new Date();return d>=new Date(2026,11,25)&&d<new Date(2027,0,1)};
 const skin=()=>document.body.className=document.body.className.replace(/ ?sk-\w+/g,'')+(S.skin?' sk-'+S.skin:'');
@@ -1837,6 +1838,58 @@ if(ref){btn.className=ref.className;ref.after(btn)}else{btn.className='goldbtn';
 apply();setInterval(apply,1500);
 })();
 </script>
+<style>#admB,#admW{position:fixed;left:10px;z-index:9998}#admB{bottom:10px}#admW{bottom:58px}
+#admP{position:fixed;inset:0;z-index:9999;background:#000c;overflow:auto;padding:14px}#admP[hidden],#admB[hidden],#admW[hidden]{display:none}
+#admP>div{max-width:440px;margin:auto;background:#1a0f26;color:#fff;border:2px solid #f5b301;border-radius:14px;padding:14px;font:15px Arial}
+#admP select,#admP input{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border-radius:8px;font-size:15px}#admP h3{color:#ffd24a;margin:14px 0 4px}</style>
+<script id="admin">(()=>{
+const FX={x2:'💰 Gains x2',x5:'🔥 Gains x5',x10:'🌋 Gains x10',chance:'🍀 Super chance',jack:'🎯 Coup doré (1 sur 10 : x20)',pluie:'🌧 Pluie de jetons (+2x la mise)',cash:'🛟 Cashback 50 %',gratis:'🎁 Spins gratuits',malus:'💀 Malchance (gains ÷2)'};
+const OB=[['b:ocean','Fond océan'],['b:foret','Fond forêt'],['b:lave','Fond volcan'],['b:or','Cadre doré'],['b:neon','Cadre néon'],['t:0','Objet troc 🍀'],['t:1','Objet troc 🧲'],['t:2','Objet troc 🐾'],['t:3','Objet troc 🌟']];
+const DEN=[0.01,0.02,0.05,0.1,0.2,0.5,1,2,10,100,1000,10000,100000,1000000];
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const me=()=>String((typeof user==='string'&&user)||'').toLowerCase();
+const box=n=>Object.assign({fx:{},wheel:0,items:[],coins:0},get('adm:'+n,{}));
+const mk=(t,id)=>{const e=document.createElement(t);e.id=id;e.hidden=true;document.body.appendChild(e);return e};
+const B=mk('button','admB'),W=mk('button','admW'),P=mk('div','admP');B.className=W.className='goldbtn';B.textContent='👑 ADMIN';
+let unlocked=false,running=false;
+async function bonus(m,k,den){if(busy||running)return toast('Attends la fin du tour.');running=true;
+ showScreen('slots');loadMachine(m);const M=MACH[m],o=BUY[M.kind][k],nl=+$('lineSel').value||1,t=den*150;
+ $('slotBet').value=t/nl;$('slotBet').dispatchEvent(new Event('input'));busy=true;$('spinSlots').disabled=true;let ok=true;
+ try{if(M.kind==='loup'){const g=forceGrid(M,o.type,o.t);await spinAnim(M,g,true);await playHuff(M,g,t)}else if(M.kind==='fish')await playBass(M,o.n,t/nl,nl,t);else await playBonus(M,t)}
+ catch(e){console.error(e);ok=false;toast('Erreur pendant le bonus.')}
+ busy=false;$('spinSlots').disabled=false;running=false;return ok}
+async function mystery(den){const m=MACH.findIndex(x=>x.kind==='loup'),k=BUY.loup.findIndex(o=>o.type==='saw'&&o.t===2);
+ if(busy||running){toast('Attends la fin du tour.');return false}window.__diamondMysteryUsed=false;const ok=await bonus(m,k,den);window.__diamondMysteryUsed=true;return ok}
+const sp=window.spinNow;window.spinNow=async function(...a){const n=me(),d=n&&box(n),on=d?Object.keys(d.fx).filter(f=>d.fx[f]>0):[];
+ const before=balance,stake=__R((+$('slotBet').value||0)*+$('lineSel').value);
+ if(!on.length||busy||stake<=0||stake>before)return sp.apply(this,a);
+ const luck=window.__luck;if(on.includes('chance'))window.__luck=.6;
+ try{await sp.apply(this,a)}finally{window.__luck=luck}
+ const win=Math.max(0,__R(balance-before+stake));let mult=1,add=0;
+ if(on.includes('x2'))mult*=2;if(on.includes('x5'))mult*=5;if(on.includes('x10'))mult*=10;if(on.includes('jack')&&Math.random()<.1)mult*=20;if(on.includes('malus'))mult*=.5;
+ add=win*(mult-1);if(on.includes('pluie'))add+=2*stake;if(on.includes('cash')&&win<stake)add+=(stake-win)/2;if(on.includes('gratis'))add+=stake;
+ balance=__R(balance+add);updateBalance();const c=box(n);on.forEach(f=>c.fx[f]--);set('adm:'+n,c);
+ if(add)toast('Effet : '+(add>0?'+':'−')+fmt(Math.abs(add)))};
+function deliver(){const n=me();B.hidden=n!=='qolux';if(B.hidden){unlocked=false;P.hidden=true}
+ if(!n){W.hidden=true;return}const d=box(n);W.hidden=!d.wheel;W.textContent='🎡 Roue mystère ('+d.wheel+')';
+ if(busy||(!d.coins&&!d.items.length))return;
+ balance=__R(balance+d.coins);updateBalance();
+ d.items.forEach(x=>{const[t,i]=x.split(':');if(t==='t')window.__giveTroc(+i,1);else{const q=get('boutique:'+n,{own:[],on:{}});if(!q.own.includes(i))q.own.push(i);set('boutique:'+n,q)}});
+ d.coins=0;d.items=[];set('adm:'+n,d);toast('🎁 Cadeau de l’admin reçu !')}
+setInterval(deliver,1000);
+W.onclick=async()=>{const n=me(),d=box(n);if(!d.wheel||busy||running)return;d.wheel--;set('adm:'+n,d);if(!await mystery(0.5)){const c=box(n);c.wheel++;set('adm:'+n,c)}};
+const opt=(l)=>l.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
+function draw(){const names=new Set(['qolux']);Object.keys(localStorage).forEach(k=>{const m=k.match(/^(?:boutique|xfree|adm):(.+)/);if(m&&m[1]!=='invite')names.add(m[1])});
+ const bon=[];MACH.forEach((M,m)=>BUY[M.kind].forEach((o,k)=>bon.push([m+'-'+k,M.top.replace(/[^\p{L} ]/gu,'').trim()+' : '+o.l])));
+ P.innerHTML='<div><h2>👑 Panneau admin</h2><h3>Mon bonus</h3>Dénomination<select id="aD">'+opt(DEN.map(d=>[d,fmt(d)]))+'</select><select id="aB">'+opt(bon)+'</select><button class="goldbtn" data-a="bonus">Lancer le bonus</button><button class="goldbtn" data-a="myst">🎡 Lancer la roue mystère</button><h3>Donner à un joueur</h3><input id="aN" list="aL" value="qolux" placeholder="Pseudo"><datalist id="aL">'+[...names].map(n=>'<option>'+n.replace(/[<>"&]/g,'')+'</option>').join('')+'</datalist><select id="aF">'+opt(Object.entries(FX))+'</select><input id="aS" type="number" value="20" min="1" aria-label="Nombre de spins"><button class="goldbtn" data-a="fx">Donner l’effet (spins)</button><button class="goldbtn" data-a="clear">Retirer ses effets</button><select id="aO">'+opt(OB)+'</select><button class="goldbtn" data-a="obj">Donner l’objet</button><button class="goldbtn" data-a="wheel">Offrir une roue mystère</button><input id="aC" type="number" value="1000" min="1" aria-label="Jetons"><button class="goldbtn" data-a="coins">Donner des jetons</button><br><br><button class="goldbtn" data-a="x">FERMER</button></div>'}
+B.onclick=()=>{if(!unlocked){let c=get('adm#code','');const v=prompt(c?'Code admin :':'Choisis ton code admin :');if(!v)return;if(!c)set('adm#code',v);else if(v!==c)return toast('Code faux.');unlocked=true}draw();P.hidden=false};
+P.onclick=e=>{const a=e.target.dataset.a;if(!a||me()!=='qolux')return;if(a==='x')return P.hidden=true;
+ if(a==='bonus'||a==='myst'){const den=+$('aD').value,[m,k]=$('aB').value.split('-').map(Number);P.hidden=true;return a==='myst'?mystery(den):bonus(m,k,den)}
+ const n=$('aN').value.trim().toLowerCase();if(!n)return toast('Écris un pseudo.');const d=box(n);
+ if(a==='fx'){const f=$('aF').value;d.fx[f]=(d.fx[f]||0)+Math.max(1,Math.floor(+$('aS').value||1))}
+ if(a==='clear')d.fx={};if(a==='obj')d.items.push($('aO').value);if(a==='wheel')d.wheel++;if(a==='coins')d.coins+=Math.max(0,+$('aC').value||0);
+ set('adm:'+n,d);toast('Fait pour '+n+' ✓')};
+})();</script>
 </body>
 
 <script id="rp-tuto">
