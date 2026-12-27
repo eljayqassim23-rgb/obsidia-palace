@@ -1847,7 +1847,7 @@ const FX={x2:'💰 Gains x2',x5:'🔥 Gains x5',x10:'🌋 Gains x10',chance:'�
 const OB=[['b:ocean','Fond océan'],['b:foret','Fond forêt'],['b:lave','Fond volcan'],['b:or','Cadre doré'],['b:neon','Cadre néon'],['t:0','Objet troc 🍀'],['t:1','Objet troc 🧲'],['t:2','Objet troc 🐾'],['t:3','Objet troc 🌟']];
 const DEN=[0.01,0.02,0.05,0.1,0.2,0.5,1,2,10,100,1000,10000,100000,1000000];
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const me=()=>String((typeof user==='string'&&user)||'').toLowerCase();
+const me=()=>{const c=get('rp:cloud',null),l=get('rp:last','');return String((c&&c.name)||l||'').trim().toLowerCase()};
 const box=n=>Object.assign({fx:{},wheel:0,items:[],coins:0},get('adm:'+n,{}));
 const mk=(t,id)=>{const e=document.createElement(t);e.id=id;e.hidden=true;document.body.appendChild(e);return e};
 const B=mk('button','admB'),W=mk('button','admW'),P=mk('div','admP');B.className=W.className='goldbtn';B.textContent='👑 ADMIN';
@@ -1870,7 +1870,7 @@ const sp=window.spinNow;window.spinNow=async function(...a){const n=me(),d=n&&bo
  add=win*(mult-1);if(on.includes('pluie'))add+=2*stake;if(on.includes('cash')&&win<stake)add+=(stake-win)/2;if(on.includes('gratis'))add+=stake;
  balance=__R(balance+add);updateBalance();const c=box(n);on.forEach(f=>c.fx[f]--);set('adm:'+n,c);
  if(add)toast('Effet : '+(add>0?'+':'−')+fmt(Math.abs(add)))};
-function deliver(){const n=me();B.hidden=n!=='qolux';if(B.hidden){unlocked=false;P.hidden=true}
+function deliver(){const n=me();const M0=$('rpMenu');B.hidden=n!=='qolux'||!!(M0&&!M0.hidden);if(B.hidden){unlocked=false;P.hidden=true}
  if(!n){W.hidden=true;return}const d=box(n);W.hidden=!d.wheel;W.textContent='🎡 Roue mystère ('+d.wheel+')';
  if(busy||(!d.coins&&!d.items.length))return;
  balance=__R(balance+d.coins);updateBalance();
