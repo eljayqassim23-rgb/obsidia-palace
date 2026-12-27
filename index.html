@@ -345,7 +345,7 @@ function runHuff(M,g){const F=[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]],steps=[],sna
   else{fs=false;mult=M.jp[wr];steps.push({t:'jack',name:wr,mult})}}
  let prizes=null;
  if(fs){let left=6,extra=0;while(left>0){left--;const gg=[[],[],[]],hc=[];for(let r=0;r<3;r++)for(let c=0;c<5;c++){if(Math.random()<.09){gg[r][c]=M.sa;hc.push([r,c]);up(r,c)}else gg[r][c]=rnd(6)}
-   if(hc.length>=3&&extra<999){left++;extra++}steps.push({t:'spin',g:gg,hats:hc,F:snap(),left})}
+   if(hc.length>=3&&extra<4){left++;extra++}steps.push({t:'spin',g:gg,hats:hc,F:snap(),left})}
   prizes=F.map(row=>row.map(l=>l?pw(M.T[l].filter(e=>e[0]<=[0,3,15,50,250][l])):0));prizes.forEach(r=>r.forEach(p=>mult+=p))}
  return{steps,F,prizes,mult}}
 function runBass(M,n,nl){let left=n,meter=0,stage=0,mult=1,lines=0,coll=0;const steps=[],pv=()=>pw(M.mv.map((v,i)=>[v,M.mw[i]]));
@@ -1226,7 +1226,7 @@ window.__pickSz=(tier,rows)=>pw([[[[2,2,50],[2,3,30],[3,3,20]],[[2,3,15],[3,3,30
    hc.forEach(([r,c])=>{if(mans){F[r][c]=4;return}if(F[r][c]<4){up(r,c);return}let best=null,bl=0;
     for(const lv of [3,2,1]){let d0=99,cand=[];for(let a=0;a<F.length;a++)for(let b=0;b<5;b++)if(F[a][b]===lv){const d=Math.abs(a-r)+Math.abs(b-c);if(d<d0){d0=d;cand=[[a,b]]}else if(d===d0)cand.push([a,b])}if(cand.length){best=cand[rnd(cand.length)];bl=lv;break}}
     if(best){up(best[0],best[1]);mv.push({from:[r,c],to:best,lv:bl})}else x2++})
-   if(hc.length>=3&&extra<999){left++;extra++}tx2+=x2;steps.push({t:'spin',g:gg,hats:hc,mv,x2,F:snap(),left})}
+   if(hc.length>=3&&extra<4){left++;extra++}tx2+=x2;steps.push({t:'spin',g:gg,hats:hc,mv,x2,F:snap(),left})}
   prizes=F.map(row=>row.map(l=>l?pw(M.T[l].filter(e=>e[0]<=[0,3,15,50,250][l])):0));prizes.forEach(r=>r.forEach(p=>mult+=p))}
  return{steps,F,prizes,mult,rows:F.length,x2:tx2,mans}}`);
 window.__mega=async(d,s)=>{const ch=d.querySelector('#ch'),cs=[...ch.children].filter(e=>e.style.display!=='none'&&e.offsetHeight>0),rows=Math.round(cs.length/5),H=cs[0].offsetHeight,pitch=rows>1?cs[5].offsetTop-cs[0].offsetTop:H+6,
@@ -1832,7 +1832,7 @@ ov.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.datase
  if(!d.own.includes(id)){if($('spinSlots').disabled)return alert('Attends la fin du tour.');if(balance<p)return alert('Pas assez de jetons.');if(!confirm('Acheter « '+n+' » pour '+fmt(p)+' ?'))return;balance-=p;updateBalance();d.own.push(id);d.on[t]=id}
  else d.on[t]=d.on[t]===id?null:id;
  keep(d);apply();draw()};
-const btn=document.createElement('button');btn.type='button';btn.textContent='BOUTIQUE';btn.onclick=()=>{draw();ov.hidden=false};
+const btn=document.createElement('button');btn.id='btqb';btn.type='button';btn.textContent='BOUTIQUE';btn.onclick=()=>{draw();ov.hidden=false};
 const ref=document.getElementById('xskinbtn');
 if(ref){btn.className=ref.className;ref.after(btn)}else{btn.className='goldbtn';btn.style.cssText='position:fixed;left:8px;bottom:170px;z-index:81';document.body.appendChild(btn)}
 apply();setInterval(apply,1500);
@@ -1870,7 +1870,7 @@ const sp=window.spinNow;window.spinNow=async function(...a){const n=me(),d=n&&bo
  add=win*(mult-1);if(on.includes('pluie'))add+=2*stake;if(on.includes('cash')&&win<stake)add+=(stake-win)/2;if(on.includes('gratis'))add+=stake;
  balance=__R(balance+add);updateBalance();const c=box(n);on.forEach(f=>c.fx[f]--);set('adm:'+n,c);
  if(add)toast('Effet : '+(add>0?'+':'−')+fmt(Math.abs(add)))};
-function deliver(){const n=me();const M0=$('rpMenu');B.hidden=n!=='qolux'||!!(M0&&!M0.hidden);if(B.hidden){unlocked=false;P.hidden=true}
+function deliver(){const n=me();const M0=$('rpMenu');B.hidden=n!=='qolux'||localStorage.getItem('adm#ok')!=='1'||!!(M0&&!M0.hidden);if(B.hidden){unlocked=false;P.hidden=true}
  if(!n){W.hidden=true;return}const d=box(n);W.hidden=!d.wheel;W.textContent='🎡 Roue mystère ('+d.wheel+')';
  if(busy||(!d.coins&&!d.items.length))return;
  balance=__R(balance+d.coins);updateBalance();
@@ -1882,7 +1882,7 @@ const opt=(l)=>l.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
 function draw(){const names=new Set(['qolux']);Object.keys(localStorage).forEach(k=>{const m=k.match(/^(?:boutique|xfree|adm):(.+)/);if(m&&m[1]!=='invite')names.add(m[1])});
  const bon=[];MACH.forEach((M,m)=>BUY[M.kind].forEach((o,k)=>bon.push([m+'-'+k,M.top.replace(/[^\p{L} ]/gu,'').trim()+' : '+o.l])));
  P.innerHTML='<div><h2>👑 Panneau admin</h2><h3>Mon bonus</h3>Dénomination<select id="aD">'+opt(DEN.map(d=>[d,fmt(d)]))+'</select><select id="aB">'+opt(bon)+'</select><button class="goldbtn" data-a="bonus">Lancer le bonus</button><button class="goldbtn" data-a="myst">🎡 Lancer la roue mystère</button><h3>Donner à un joueur</h3><input id="aN" list="aL" value="qolux" placeholder="Pseudo"><datalist id="aL">'+[...names].map(n=>'<option>'+n.replace(/[<>"&]/g,'')+'</option>').join('')+'</datalist><select id="aF">'+opt(Object.entries(FX))+'</select><input id="aS" type="number" value="20" min="1" aria-label="Nombre de spins"><button class="goldbtn" data-a="fx">Donner l’effet (spins)</button><button class="goldbtn" data-a="clear">Retirer ses effets</button><select id="aO">'+opt(OB)+'</select><button class="goldbtn" data-a="obj">Donner l’objet</button><button class="goldbtn" data-a="wheel">Offrir une roue mystère</button><input id="aC" type="number" value="1000" min="1" aria-label="Jetons"><button class="goldbtn" data-a="coins">Donner des jetons</button><br><br><button class="goldbtn" data-a="x">FERMER</button></div>'}
-B.onclick=()=>{if(!unlocked){let c=get('adm#code','');const v=prompt(c?'Code admin :':'Choisis ton code admin :');if(!v)return;if(!c)set('adm#code',v);else if(v!==c)return toast('Code faux.');unlocked=true}draw();P.hidden=false};
+B.onclick=()=>{draw();P.hidden=false};
 P.onclick=e=>{const a=e.target.dataset.a;if(!a||me()!=='qolux')return;if(a==='x')return P.hidden=true;
  if(a==='bonus'||a==='myst'){const den=+$('aD').value,[m,k]=$('aB').value.split('-').map(Number);P.hidden=true;return a==='myst'?mystery(den):bonus(m,k,den)}
  const n=$('aN').value.trim().toLowerCase();if(!n)return toast('Écris un pseudo.');const d=box(n);
@@ -1890,6 +1890,9 @@ P.onclick=e=>{const a=e.target.dataset.a;if(!a||me()!=='qolux')return;if(a==='x'
  if(a==='clear')d.fx={};if(a==='obj')d.items.push($('aO').value);if(a==='wheel')d.wheel++;if(a==='coins')d.coins+=Math.max(0,+$('aC').value||0);
  set('adm:'+n,d);toast('Fait pour '+n+' ✓')};
 })();</script>
+<style>#qxb,#qxp{display:none!important}body:has(#ch) :is(#admB,#admW,#trocbtn,#xbtn,#btqb){display:none!important}</style>
+<script>(()=>{const H="90144a944d055626f815d754dfe6924faf6956cad5ef699b56b2c012225eedfc";const chk=async()=>{const n=document.getElementById('rpName'),p=document.getElementById('rpPass');if(!n||!p||!p.value||n.value.trim().toLowerCase()!=='qolux')return;const x=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.value));if([...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,'0')).join('')===H)localStorage.setItem('adm#ok','1')};
+document.addEventListener('click',chk,true);document.addEventListener('keydown',e=>{if(e.key==='Enter')chk()},true)})();</script>
 </body>
 
 <script id="rp-tuto">
@@ -3018,10 +3021,10 @@ Object.defineProperty(Array.prototype,'5',{configurable:true,get(){return(this.l
 const o=window.runHuff;window.runHuff=function(){const R=o.apply(this,arguments);
  try{const w=R.steps.find(s=>s.t==='wheel'&&s.chain),c=w&&w.chain[w.chain.length-1];if(!c||c.res!=='mys')return R;
   const sub=c.sub,n0=R.rows,rnd=n=>Math.floor(Math.random()*n),pz=l=>pw(M.T[l].filter(e=>e[0]<=[0,3,15,50,250][l]));
-  const pad=F=>{for(let i=0;i<3;i++)F.push([0,0,0,0,0])};
-  const lv=sub==='mansion'?4:sub==='mega'?3:2,wi=R.steps.indexOf(w);R.steps.forEach((s,i)=>{if(s.F){pad(s.F);if(i>wi)for(let r=n0;r<n0+3;r++)s.F[r]=[lv,lv,lv,lv,lv]}if(s.g)for(let k=0;k<3;k++)s.g.push([0,0,0,0,0].map(()=>rnd(6)))});pad(R.F);for(let i=0;i<3;i++)R.prizes.push([0,0,0,0,0]);R.rows=n0+3;
+  const pad=F=>{for(let i=0;i<1;i++)F.push([0,0,0,0,0])};
+  const lv=sub==='mansion'?4:sub==='mega'?3:2,wi=R.steps.indexOf(w);R.steps.forEach((s,i)=>{if(s.F){pad(s.F);if(i>wi)for(let r=n0;r<n0+1;r++)s.F[r]=[lv,lv,lv,lv,lv]}if(s.g)for(let k=0;k<1;k++)s.g.push([0,0,0,0,0].map(()=>rnd(6)))});pad(R.F);for(let i=0;i<1;i++)R.prizes.push([0,0,0,0,0]);R.rows=n0+1;
   const cells=[];
-  for(let r=n0;r<n0+3;r++)for(let k=0;k<5;k++){R.F[r][k]=lv;R.prizes[r][k]=pz(lv);cells.push([r,k])}
+  for(let r=n0;r<n0+1;r++)for(let k=0;k<5;k++){R.F[r][k]=lv;R.prizes[r][k]=pz(lv);cells.push([r,k])}
   const all=[];R.F.forEach((row,r)=>row.forEach((l,k)=>{if(l)all.push([r,k,l+Math.random()*.9])}));all.sort((a,b)=>b[2]-a[2]);
   const nc=sub==='mansion'?6:sub==='mega'?4:3;all.slice(0,nc).forEach(([r,k])=>{R.F[r][k]=5;R.prizes[r][k]=pw(M.T[5])});
   R.mult=R.prizes.reduce((a,row)=>a+row.reduce((x,y)=>x+y,0),0);
@@ -3034,7 +3037,7 @@ const o=window.runHuff;window.runHuff=function(){const R=o.apply(this,arguments)
    casque qui bouge seulement depuis une FORTERESSE (jamais depuis un palais), MANOIR = chaque casque devient une FORTERESSE IMPÉRIALE */
 (function(){try{
 const M=MACH.find(m=>m.kind==='loup');
-const MYS_HELM=.15; /* probabilité d'un casque par case (rangées du haut) dans le bonus mystère — modifiable */
+const MYS_HELM=.09; /* probabilité d'un casque par case (rangées du haut) dans le bonus mystère — modifiable */
 const NAME='FORTERESSE IMPÉRIALE';
 
 /* ---------- 1) NOM + DESSIN ---------- */
@@ -3094,11 +3097,11 @@ window.runHuff=function(){
  try{
   const w=R.steps.find(s=>s.t==='wheel'&&s.chain),c=w&&w.chain[w.chain.length-1];
   if(!c||c.res!=='mys')return R;
-  const sub=c.sub,rows=R.rows,n0=rows-3,rnd=n=>Math.floor(Math.random()*n),mans=sub==='mansion',
+  const sub=c.sub,rows=R.rows,n0=rows-1,rnd=n=>Math.floor(Math.random()*n),mans=sub==='mansion',
    cp=F=>F.map(r=>r.slice()),JM=p=>typeof JMAP!=='undefined'&&JMAP[p];
   window.__mys={n0,sub};
   /* état de départ = dernier état avant les tours gratuits */
-  const pre=R.steps.filter(s=>s.t!=='spin'&&!(s.t==='hats'&&s.cells.length>=15&&s.cells.every(([r])=>r>=n0))),last=pre[pre.length-1];
+  const pre=R.steps.filter(s=>s.t!=='spin'&&!(s.t==='hats'&&s.cells.length>=5&&s.cells.every(([r])=>r>=n0))),last=pre[pre.length-1];
   pre.forEach(s=>{if(s.F)for(let r=n0;r<rows;r++)s.F[r]=[0,0,0,0,0]}); /* les 3 rangées du bas démarrent VIDES */
   if(sub==='saw'){ /* SCIE de la roue mystère : 5 allers-retours complets par scie */
    const i0=pre.findIndex(x=>x.t==='saw');
@@ -3144,7 +3147,7 @@ window.runHuff=function(){
     for(const L of [4,3,2,1,0]){const t=near(r,k,l=>l===L);if(t){F[t[0]][t[1]]++;mv.push({from:[r,k],to:t,lv:L});return}}
     x2+=7.5; /* FORTERESSE sans rien à améliorer : le casque donne 10x la mise */
    });
-   if(hc.length>=3&&extra<999){left++;extra++}
+   if(hc.length>=3&&extra<4){left++;extra++}
    tx2+=x2;
    out.push({t:'spin',g:gg,hats:hc,mv,x2,F:cp(F),left});
   }
@@ -3167,7 +3170,7 @@ const fix=()=>{
   ch.dataset.m62=window.__mys?'1':'0';
   if(window.__mys){
    const a=5*window.__mys.n0;
-   const sl='#ch[data-m62="1"]>div:nth-child(n+'+(a+1)+'):nth-child(-n+'+(a+15)+')';st.textContent='';void sl+'{'+emerald+'}'+sl+'[data-lv="0"]::before{opacity:.4}'+sl+'::before{content:"";position:absolute;inset:4px;border-radius:5px;z-index:-1;pointer-events:none;background:linear-gradient(155deg,#eafff4 0%,#3df0a0 11%,#0a8f5c 28%,#05402c 46%,#16c585 60%,#c4ffe6 72%,#0a7a50 86%,#04382a 100%);box-shadow:inset 0 1px 2px #fff,inset 0 -2px 4px #0008}';
+   const sl='#ch[data-m62="1"]>div:nth-child(n+'+(a+1)+'):nth-child(-n+'+(a+5)+')';st.textContent='';void sl+'{'+emerald+'}'+sl+'[data-lv="0"]::before{opacity:.4}'+sl+'::before{content:"";position:absolute;inset:4px;border-radius:5px;z-index:-1;pointer-events:none;background:linear-gradient(155deg,#eafff4 0%,#3df0a0 11%,#0a8f5c 28%,#05402c 46%,#16c585 60%,#c4ffe6 72%,#0a7a50 86%,#04382a 100%);box-shadow:inset 0 1px 2px #fff,inset 0 -2px 4px #0008}';
    if(window.__mys.sub==='mansion'&&!swap){swap=ART['🏰'];ART['🏰']=ART.hs5}
   }
  }
