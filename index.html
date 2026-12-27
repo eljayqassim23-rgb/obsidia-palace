@@ -1739,7 +1739,7 @@ body.gq0 *,body.gq0 *:before,body.gq0 *:after{box-shadow:none!important;text-sha
 body.gq0 .beam,body.gq0 .xf,body.gq0 #la,body.gq0 .amb,body.gq0 #ledfloor{display:none!important}body.gq0 .bulbs,body.gq0 h1,body.gq0 .rg:before{animation:none!important}
 body.gq2 .panel{box-shadow:0 24px 70px #000c,0 0 40px #ffd36b33,inset 0 1px #fff4}body.gq2 .playcard,body.gq2 .dlr{filter:drop-shadow(0 6px 10px #0008) saturate(1.15)}body.gq2 .sy{filter:drop-shadow(0 3px 4px #0008) saturate(1.2)}
 </style>
-<script>(()=>{const Q=['BASSE','MOYENNE','HAUTE'];let q=2;try{const v=localStorage.getItem('gfx');if(v!==null)q=+v}catch(e){}
+<script>(()=>{const Q=['BASSE','MOYENNE','ULTRA'];let q=2;try{const v=localStorage.getItem('gfx');if(v!==null)q=+v}catch(e){}
 const row=document.createElement('div');row.className='rpRow';row.innerHTML='<span>Qualité graphique</span><button class="goldbtn" type="button"></button>';const b=row.lastChild;
 const set=()=>{document.body.classList.remove('gq0','gq1','gq2');document.body.classList.add('gq'+q);b.textContent=Q[q];try{localStorage.setItem('gfx',q)}catch(e){}};
 b.onclick=()=>{q=(q+1)%3;set()};const d=document.getElementById('rpDel');if(d)d.before(row);set();
@@ -1801,6 +1801,42 @@ const sp=window.spinNow;window.spinNow=async function(){const was=busy,b=balance
  if(!was&&busy&&++S.spins%10===0){const r=Math.random(),i=r<.8?0:r<.95?1:r<.99?2:3;S.inv[i]++;S.got++;save();toast('Objet trouvé : '+IT[i][0]+' '+IT[i][1])}save();return p};
 const pay=window.payout;window.payout=function(n){if(n>0&&Math.random()*100<luck()){n=Math.round(n*150)/100;toast('🍀 Coup de chance : +50 % !')}return pay.call(this,n)};
 skin();})();</script>
+<style id="boutique-css">
+body.gq0{background:#0d0a14!important}
+body.gq1{background:radial-gradient(ellipse at 50% 0,#3a1c55,#130b22 60%,#08060f) fixed!important}
+body.gq2{background:radial-gradient(circle at 15% 20%,#ffd36b2e,transparent 30%),radial-gradient(circle at 85% 30%,#ff3d8b33,transparent 35%),radial-gradient(circle at 50% 90%,#29c7ff2b,transparent 40%),#120822!important;background-attachment:fixed!important}
+body.gq2::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background-image:radial-gradient(#fff9 1px,transparent 2px),radial-gradient(#ffd36b99 1px,transparent 2px);background-size:137px 149px,211px 193px;animation:btq 5s ease-in-out infinite alternate}
+@keyframes btq{from{opacity:.15}to{opacity:.6}}
+@media(prefers-reduced-motion:reduce){body.gq2::after{animation:none}}
+body[class].bt-ocean{background:linear-gradient(#0a4f7a,#052540 55%,#010b18) fixed!important}
+body[class].bt-foret{background:linear-gradient(#14532d,#07301c 55%,#02120a) fixed!important}
+body[class].bt-lave{background:radial-gradient(ellipse at 50% 100%,#ff6a00,#7a1200 35%,#160303 75%) fixed!important}
+body.cd-or .slot-machine{outline:5px solid #ffd34d;outline-offset:2px}
+body.cd-neon .slot-machine{outline:4px solid #3ff6ff;outline-offset:2px}
+#btq{position:fixed;inset:0;z-index:9600;overflow:auto;background:#0b0811f7;padding:20px 14px;color:#f5e6c4;font-family:Arial;text-align:center}
+#btq[hidden]{display:none}#btq>div{max-width:420px;margin:auto}
+#btq p.it{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+</style>
+<script id="boutique">
+(()=>{
+const IT=[['ocean','bt','Fond océan',5000],['foret','bt','Fond forêt',5000],['lave','bt','Fond volcan',25000],['or','cd','Cadre doré',50000],['neon','cd','Cadre néon',100000]];
+const who=()=>{try{return String((typeof user==='string'&&user)||JSON.parse(localStorage.getItem('rp:cloud')||'{}').name||JSON.parse(localStorage.getItem('rp:last')||'""')||'invite').toLowerCase()}catch(e){return'invite'}};
+const load=()=>{try{return JSON.parse(localStorage.getItem('boutique:'+who()))||{own:[],on:{}}}catch(e){return{own:[],on:{}}}};
+const keep=d=>{try{localStorage.setItem('boutique:'+who(),JSON.stringify(d))}catch(e){}};
+const apply=()=>{const d=load();IT.forEach(([id,t])=>document.body.classList.toggle(t+'-'+id,d.on[t]===id))};
+const ov=document.createElement('div');ov.id='btq';ov.hidden=true;document.body.appendChild(ov);
+const draw=()=>{const d=load();ov.innerHTML='<div><h2>Boutique</h2><p>Payée avec les jetons du jeu, sans argent réel.</p>'+IT.map(([id,t,n,p])=>'<p class="it"><span>'+n+'<br><small>'+fmt(p)+'</small></span><button type="button" class="goldbtn" data-i="'+id+'">'+(d.on[t]===id?'Retirer':d.own.includes(id)?'Utiliser':'Acheter')+'</button></p>').join('')+'<button type="button" class="goldbtn" data-x>Fermer</button></div>'};
+ov.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset){ov.hidden=true;return}
+ const[id,t,n,p]=IT.find(x=>x[0]===b.dataset.i),d=load();
+ if(!d.own.includes(id)){if($('spinSlots').disabled)return alert('Attends la fin du tour.');if(balance<p)return alert('Pas assez de jetons.');if(!confirm('Acheter « '+n+' » pour '+fmt(p)+' ?'))return;balance-=p;updateBalance();d.own.push(id);d.on[t]=id}
+ else d.on[t]=d.on[t]===id?null:id;
+ keep(d);apply();draw()};
+const btn=document.createElement('button');btn.type='button';btn.textContent='BOUTIQUE';btn.onclick=()=>{draw();ov.hidden=false};
+const ref=document.getElementById('xskinbtn');
+if(ref){btn.className=ref.className;ref.after(btn)}else{btn.className='goldbtn';btn.style.cssText='position:fixed;left:8px;bottom:170px;z-index:81';document.body.appendChild(btn)}
+apply();setInterval(apply,1500);
+})();
+</script>
 </body>
 
 <script id="rp-tuto">
@@ -3617,7 +3653,7 @@ const ov=document.createElement('div');ov.id='rk';ov.hidden=true;document.body.a
 let tab='all';
 const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 function render(){
- const rows=Object.values(Object.assign({},all,online?others:{})),mine=(me0||'').toLowerCase();
+ const rows=Object.values(Object.assign({},all,online?others:{})).filter(r=>String(r.name).toLowerCase()!=='qolux'),mine=(me0||'').toLowerCase();
  const w=make('div',null,'w'),tabs=make('div',null,'tabs');
  const names=[['all','Général'],...MACH.map((M,i)=>['s'+i,M.top.replace(/★/g,'').trim()]),['roulette','Roulette'],['blackjack','Blackjack']];
  const close=make('button','✕ Fermer');close.onclick=()=>ov.hidden=true;
