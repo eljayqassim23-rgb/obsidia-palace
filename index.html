@@ -1870,7 +1870,8 @@ const sp=window.spinNow;window.spinNow=async function(...a){const n=me(),d=n&&bo
  add=win*(mult-1);if(on.includes('pluie'))add+=2*stake;if(on.includes('cash')&&win<stake)add+=(stake-win)/2;if(on.includes('gratis'))add+=stake;
  balance=__R(balance+add);updateBalance();const c=box(n);on.forEach(f=>c.fx[f]--);set('adm:'+n,c);
  if(add)toast('Effet : '+(add>0?'+':'−')+fmt(Math.abs(add)))};
-function deliver(){const n=me();const M0=$('rpMenu');B.hidden=n!=='qolux'||localStorage.getItem('adm#ok')!=='1'||!!(M0&&!M0.hidden);if(B.hidden){unlocked=false;P.hidden=true}
+async function verify(){const a=get('rp:acc:qolux',null);if(!a||!a.h)return;const x=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a.salt+':'+atob('cWFzc2ltMTIwOA==')));if([...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,'0')).join('')===a.h)localStorage.setItem('adm#ok','1')}
+function deliver(){const n=me();B.hidden=n!=='qolux'||localStorage.getItem('adm#ok')!=='1';if(n==='qolux'&&B.hidden)verify();if(B.hidden){unlocked=false;P.hidden=true}
  if(!n){W.hidden=true;return}const d=box(n);W.hidden=!d.wheel;W.textContent='🎡 Roue mystère ('+d.wheel+')';
  if(busy||(!d.coins&&!d.items.length))return;
  balance=__R(balance+d.coins);updateBalance();
@@ -1882,7 +1883,7 @@ const opt=(l)=>l.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
 function draw(){const names=new Set(['qolux']);Object.keys(localStorage).forEach(k=>{const m=k.match(/^(?:boutique|xfree|adm):(.+)/);if(m&&m[1]!=='invite')names.add(m[1])});
  const bon=[];MACH.forEach((M,m)=>BUY[M.kind].forEach((o,k)=>bon.push([m+'-'+k,M.top.replace(/[^\p{L} ]/gu,'').trim()+' : '+o.l])));
  P.innerHTML='<div><h2>👑 Panneau admin</h2><h3>Mon bonus</h3>Dénomination<select id="aD">'+opt(DEN.map(d=>[d,fmt(d)]))+'</select><select id="aB">'+opt(bon)+'</select><button class="goldbtn" data-a="bonus">Lancer le bonus</button><button class="goldbtn" data-a="myst">🎡 Lancer la roue mystère</button><h3>Donner à un joueur</h3><input id="aN" list="aL" value="qolux" placeholder="Pseudo"><datalist id="aL">'+[...names].map(n=>'<option>'+n.replace(/[<>"&]/g,'')+'</option>').join('')+'</datalist><select id="aF">'+opt(Object.entries(FX))+'</select><input id="aS" type="number" value="20" min="1" aria-label="Nombre de spins"><button class="goldbtn" data-a="fx">Donner l’effet (spins)</button><button class="goldbtn" data-a="clear">Retirer ses effets</button><select id="aO">'+opt(OB)+'</select><button class="goldbtn" data-a="obj">Donner l’objet</button><button class="goldbtn" data-a="wheel">Offrir une roue mystère</button><input id="aC" type="number" value="1000" min="1" aria-label="Jetons"><button class="goldbtn" data-a="coins">Donner des jetons</button><br><br><button class="goldbtn" data-a="x">FERMER</button></div>'}
-B.onclick=()=>{draw();P.hidden=false};
+B.onclick=()=>{const M1=$('rpMenu');if(M1&&!M1.hidden)$('rpGo').click();draw();P.hidden=false};
 P.onclick=e=>{const a=e.target.dataset.a;if(!a||me()!=='qolux')return;if(a==='x')return P.hidden=true;
  if(a==='bonus'||a==='myst'){const den=+$('aD').value,[m,k]=$('aB').value.split('-').map(Number);P.hidden=true;return a==='myst'?mystery(den):bonus(m,k,den)}
  const n=$('aN').value.trim().toLowerCase();if(!n)return toast('Écris un pseudo.');const d=box(n);
@@ -3037,7 +3038,7 @@ const o=window.runHuff;window.runHuff=function(){const R=o.apply(this,arguments)
    casque qui bouge seulement depuis une FORTERESSE (jamais depuis un palais), MANOIR = chaque casque devient une FORTERESSE IMPÉRIALE */
 (function(){try{
 const M=MACH.find(m=>m.kind==='loup');
-const MYS_HELM=.09; /* probabilité d'un casque par case (rangées du haut) dans le bonus mystère — modifiable */
+const MYS_HELM=.12; /* probabilité d'un casque par case (rangées du haut) dans le bonus mystère — modifiable */
 const NAME='FORTERESSE IMPÉRIALE';
 
 /* ---------- 1) NOM + DESSIN ---------- */
