@@ -2011,12 +2011,25 @@ async function momie(total){
  if(lvl===3&&gems===6){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await wait(1800)}
  return finishBonus(d,__W(total*sum),R)}
 async function chine(total){
- const prizes=[.5,.5,1,1,1,2,2,3,10,'x2','🐲','🐲'].sort(()=>Math.random()-.5);
- const d=modal('<h3>LES PORTES DU TEMPLE</h3><p>Ouvre les portes. Au 2e dragon, c’est fini. x2 double ta cagnotte.</p><div class="bx" style="grid-template-columns:repeat(3,1fr)">'+prizes.map((x,i)=>'<div class="pt"><span></span><button aria-label="Porte '+(i+1)+'" data-i="'+i+'">🏮</button></div>').join('')+'</div><div class="result">Cagnotte : x0</div>'),R=d.querySelector('.result');
- let m=0,drag=0;
- await new Promise(end=>d.querySelector('.bx').onclick=e=>{const b=e.target.closest('button');if(!b||drag>=2)return;const x=prizes[b.dataset.i],p=b.parentNode;
-  p.querySelector('span').textContent=x==='🐲'?'🐲':x==='x2'?'x2':'+x'+x;p.classList.add('o');
-  if(x==='🐲')drag++;else if(x==='x2')m*=2;else m+=x;R.textContent='Cagnotte : x'+m+' • dragons : '+drag+'/2';if(drag>=2)setTimeout(end,1400)});
+ const d=modal('<h3>LES PORTES DU DRAGON</h3><p>8 tours gratuits. Les portes restent et s’ouvrent toutes sur la même chose. 6 perles : bonus des perles.</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
+ G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button');
+ const S=['🐉','🀄','🧧','🐼'],PV=[.5,.5,1,1,2,3],pearl=()=>{const q=Math.random();return q<.01?{j:'MAJOR',x:40}:q<.05?{j:'MINOR',x:12}:q<.12?{j:'MINI',x:5}:{x:rnd(PV)}};
+ const cell=v=>typeof v==='string'?v:'⚪<br>'+(v.j||'x'+v.x);
+ const show=(g,door)=>G.innerHTML=g.map((v,i)=>'<i style="'+(door&&door[i]?'border-color:#ffd24a;background:#7a1017':'')+'">'+(v==='P'?'🚪':v?cell(v):'')+'</i>').join('');
+ const door=Array(15).fill(false);let g=Array(15).fill(''),m=0,hold=false;
+ show(g);await new Promise(r=>go.onclick=r);go.remove();
+ for(let t=8;t>0&&!hold;t--){
+  g=g.map((_,i)=>{if(!door[i]&&Math.random()<.08)door[i]=true;return door[i]?'P':Math.random()<.13?pearl():rnd(S)});
+  R.innerHTML='Tours : '+(t-1)+' • gain : x'+m;show(g,door);await wait(800);
+  const same=Math.random()<.3?null:rnd(S);g=g.map((v,i)=>door[i]?(same||pearl()):v);show(g,door);
+  const n=g.filter(v=>typeof v!=='string').length;
+  if(n>=6)hold=true;else if(same){const k=g.filter(v=>v===same).length;if(k>=5)m+=Math.round(k/2)}
+  R.innerHTML='Tours : '+(t-1)+' • gain : x'+m+' • perles : '+n;await wait(1100)}
+ if(hold){banner('BONUS DES PERLES !');await wait(1600);
+  g=g.map(v=>typeof v==='string'?'':v);let left=3;show(g);
+  while(left>0&&g.includes('')){R.innerHTML='Tours restants : '+left+'<br>15 perles = GRAND x200';await wait(900);left--;
+   g=g.map(v=>{if(!v&&Math.random()<.09){left=3;return pearl()}return v});show(g)}
+  m+=g.reduce((a,v)=>a+(v?v.x:0),0);if(!g.includes('')){m+=200;banner('GRAND JACKPOT !');await wait(1800)}}
  return finishBonus(d,__W(total*m),R)}
 const old=playBonus;
 playBonus=async function(M,total){return M.n==='LA MOMIE'?momie(total):M.n==='LA CHINOISE'?chine(total):old.apply(this,arguments)};
