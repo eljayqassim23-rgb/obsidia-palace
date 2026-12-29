@@ -2000,35 +2000,53 @@ async function momie(total){
  const d=modal('<style>.mu{position:absolute;left:0;top:0;font-size:34px;transition:left .45s,top .45s;z-index:2;pointer-events:none;filter:drop-shadow(0 0 8px #ffd24a)}.mu b{display:block;animation:mub .6s infinite alternate}.mu.pr b{animation:mup .6s}@keyframes mub{to{transform:translateY(-6px) rotate(8deg)}}@keyframes mup{50%{transform:scale(1.9) rotate(360deg)}}</style><h3>LE TRÉSOR DE LA MOMIE</h3><p>GRAND x'+pot+' : réussis les 4 objectifs</p><div class="result"></div><div style="position:relative"><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><div class="mu"><b>🧟</b></div></div><button class="goldbtn">LANCER</button>'),
  G=d.querySelector('.bx'),R=d.querySelector('.result'),M=d.querySelector('.mu'),go=d.querySelector('button');
  const goal=[3,4,5,6];let lvl=0,size=2,left=5,gems=0,sum=0,c=Array(25).fill(null);
- const zone=i=>i%5<size&&Math.floor(i/5)<size;
- const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;background-color:#4a3308':'')+'">'+(v?(v.g?'💎':'🪙<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes : '+gems+'/'+goal[lvl]};
+ let pos=12;const zone=i=>{const r=lvl<2?1:2;return Math.abs(i%5-pos%5)<=r&&Math.abs(Math.floor(i/5)-Math.floor(pos/5))<=r};
+ const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;background-color:#6b4a0a':'')+'">'+(v?(v.g?'💎':'🪙<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes : '+gems+'/'+goal[lvl]};
  const walk=async i=>{const e=G.children[i];M.style.left=e.offsetLeft+e.offsetWidth/2-20+'px';M.style.top=e.offsetTop+e.offsetHeight/2-24+'px';await wait(480)};
  const jump=async()=>{M.classList.add('pr');await wait(600);M.classList.remove('pr')};
- const start=new Promise(r=>go.onclick=r);draw();await walk(0);await start;go.remove();
+ const start=new Promise(r=>go.onclick=r);draw();await walk(pos);await start;go.remove();
  let done=false;
  while(left>0&&!done){left--;c=c.map(()=>{const q=Math.random();return q<.022?{g:1,x:1}:q<.2?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});draw();await wait(700);
-  for(let i=0;i<25&&!done;i++){const v=c[i];if(!v||!(v.g||zone(i)))continue;await walk(i);sum+=v.x;c[i]=null;if(v.g)gems++;draw();await (v.g?jump():wait(120));
-   if(gems>=goal[lvl]){if(lvl===3)done=true;else{lvl++;gems=0;left=5;size=Math.min(5,size+1);banner('Objectif réussi ! La momie grandit');await jump();await wait(600);draw()}}}
-  await walk(0)}
+  const take=async()=>{for(let i=0;i<25;i++){const v=c[i];if(v&&!v.g&&zone(i)){sum+=v.x;c[i]=null;draw();await wait(150)}}};
+  await take();
+  for(let t=0;t<25&&!done;t++){if(!c[t]||!c[t].g)continue;
+   while(pos!==t){const x=pos%5,y=Math.floor(pos/5);pos=(y+Math.sign(Math.floor(t/5)-y))*5+x+Math.sign(t%5-x);draw();await walk(pos);await take()}
+   c[t]=null;gems++;draw();await jump();
+   if(gems>=goal[lvl]){if(lvl===3)done=true;else{lvl++;gems=0;left=5;banner('Objectif réussi !');draw();await jump()}}}
+ }
  if(done){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await jump();await wait(1500)}
  return finishBonus(d,__W(total*sum),R)}
 async function chine(total){
- const sym=rnd(['🐉','🀄','🧧','🐼']),S=['🐉','🀄','🧧','🐼','🎋','🥢'],val=()=>rnd([.5,.5,1,1,2,3,5,12]);
- const d=modal('<style>.op{animation:op .5s}@keyframes op{from{transform:rotateY(90deg)}}</style><h3>LES PORTES DU DRAGON</h3><p>Les portes s’ouvrent toujours sur '+sym+'. 6 boules : bonus des boules.</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
+ const S=['🐉','🀄','🧧','🐼','🎋','🥢'];
+ const d=modal('<style>.op{animation:op .5s}@keyframes op{from{transform:rotateY(90deg)}}</style><h3>LES PORTES DU DRAGON</h3><p>Les portes s’ouvrent et deviennent le symbole le plus présent.</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
  G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button'),door=Array(15).fill(false);
  let g=Array(15).fill(''),m=0;
- const ball=v=>({x:v}),show=(open)=>G.innerHTML=g.map((v,i)=>'<i class="'+(open&&door[i]?'op':'')+'" style="'+(door[i]?'border-color:#ffd24a;background:#7a1017':'')+'">'+(v==='P'?'🚪':v&&v.x?'🔮<br>x'+v.x:v)+'</i>').join('');
- const boules=async()=>{banner('BONUS DES BOULES !');await wait(1600);const keep=g;g=g.map(v=>v&&v.x?v:'');let left=3;show();
-  while(left>0&&g.includes('')){R.innerHTML='Boules • tours : '+left;await wait(900);left--;g=g.map(v=>{if(!v&&Math.random()<.09){left=3;return ball(val())}return v});show()}
-  m+=g.reduce((a,v)=>a+(v?v.x:0),0);if(!g.includes('')){m+=200;banner('GRAND JACKPOT !');await wait(1800)}g=keep;await wait(1200)};
+ const show=open=>G.innerHTML=g.map((v,i)=>'<i class="'+(open&&door[i]?'op':'')+'" style="font-size:22px;'+(door[i]?'border-color:#ffd24a;background:#7a1017':'')+'">'+v+'</i>').join('');
  show();await new Promise(r=>go.onclick=r);go.remove();
  for(let t=7;t>=0;t--){
-  const free=door.map((x,i)=>x?-1:i).filter(i=>i>=0).sort(()=>Math.random()-.5);free.slice(0,Math.random()<.35?2:1).forEach(i=>door[i]=true);
-  g=g.map((_,i)=>door[i]?'P':Math.random()<.2?ball(val()):rnd(S));R.innerHTML='Tours : '+t+' • gain : x'+m;show();await wait(800);
-  g=g.map((v,i)=>door[i]?sym:v);const k=g.filter(v=>v===sym).length;if(k>=4)m+=Math.round((k-2)/2);
-  R.innerHTML='Tours : '+t+' • '+k+' '+sym+' • gain : x'+m;show(true);await wait(1100);
-  if(g.filter(v=>v&&v.x).length>=6)await boules()}
+  door.map((x,i)=>x?-1:i).filter(i=>i>=0).sort(()=>Math.random()-.5).slice(0,Math.random()<.35?2:1).forEach(i=>door[i]=true);
+  g=g.map((_,i)=>door[i]?'🚪':rnd(S));R.innerHTML='Tours : '+t+' • gain : x'+m;show();await wait(800);
+  const n=x=>g.filter(v=>v===x).length,top=S.slice().sort((a,b)=>n(b)-n(a))[0];
+  g=g.map((v,i)=>door[i]?top:v);const k=n(top);if(k>=6)m+=Math.round((k-4)/2);
+  R.innerHTML='Tours : '+t+' • '+k+' '+top+' • gain : x'+m;show(true);await wait(1100)}
  return finishBonus(d,__W(total*m),R)}
+// BOULES : comme Lion Link, 6 boules sur les rouleaux du jeu
+const boule=()=>{const q=Math.random();return q<.004?{j:'MEGA',x:200}:q<.015?{j:'MAJOR',x:60}:q<.05?{j:'MINOR',x:15}:q<.12?{j:'MINI',x:6}:{x:rnd([.5,.5,1,1,2,3,5])}};
+const face=b=>'<span style="display:grid;place-items:center;width:44px;height:44px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffcf4a 45%,#a35a00);color:#3a1400;font:800 12px Arial">'+(b.j||'x'+b.x)+'</span>';
+async function boules(g,total){
+ const d=modal('<h3>BONUS DES BOULES</h3><p>GRAND x1000 (15 boules) • MEGA x200 • MAJOR x60 • MINOR x15 • MINI x6</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div>'),G=d.querySelector('.bx'),R=d.querySelector('.result');
+ let left=3;const show=()=>G.innerHTML=g.map(v=>'<i>'+(v?face(v):'')+'</i>').join('');show();
+ while(left>0&&g.includes(null)){R.textContent='Relances : '+left;await wait(700);left--;
+  for(let i=0;i<15;i++)if(!g[i])G.children[i].textContent='✨';await wait(500);
+  g=g.map(v=>{if(!v&&Math.random()<.08){left=3;return boule()}return v});show()}
+ let m=g.reduce((a,v)=>a+(v?v.x:0),0);if(!g.includes(null)){m+=1000;banner('GRAND JACKPOT !');await wait(1800)}
+ return finishBonus(d,__W(total*m),R)}
+const spin0=spinAnim;
+spinAnim=async function(M){const r=await spin0.apply(this,arguments);
+ if(M.n==='LA CHINOISE'){const g=Array.from({length:15},()=>Math.random()<.17?boule():null);
+  g.forEach((b,i)=>{if(!b)return;const a=$('rc'+(i%5)).firstChild.children;a[a.length-3+Math.floor(i/5)].innerHTML=face(b)});
+  if(g.filter(Boolean).length>=6){banner('6 BOULES !');await wait(1800);await boules(g,__R(Number($('slotBet').value)*+$('lineSel').value))}}
+ return r};
 const old=playBonus;
 playBonus=async function(M,total){return M.n==='LA MOMIE'?momie(total):M.n==='LA CHINOISE'?chine(total):old.apply(this,arguments)};
 }catch(e){console.error('bonus+',e)}})();
