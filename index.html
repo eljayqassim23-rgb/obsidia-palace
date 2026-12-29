@@ -1840,8 +1840,14 @@ apply();setInterval(apply,1500);
 </script>
 <style>#admB,#admW{position:fixed;left:10px;z-index:9998}#admB{bottom:10px}#admW{bottom:58px}
 #admP{position:fixed;inset:0;z-index:9999;background:#000c;overflow:auto;padding:14px}#admP[hidden],#admB[hidden],#admW[hidden]{display:none}
-#admP>div{max-width:440px;margin:auto;background:#1a0f26;color:#fff;border:2px solid #f5b301;border-radius:14px;padding:14px;font:15px Arial}
-#admP select,#admP input{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border-radius:8px;font-size:15px}#admP h3{color:#ffd24a;margin:14px 0 4px}</style>
+#admP>div{max-width:420px;margin:auto;background:#12202b;color:#eef6f4;border-radius:18px;overflow:hidden;font:15px system-ui,Arial}
+#admP header{display:flex;align-items:center;gap:10px;padding:14px;background:#f2c14e!important;color:#201600!important}#admP header *{color:inherit}#admP header button{color:#fff!important}#admP header b{font-size:20px}#admP header small{flex:1}
+#admP nav{display:flex;background:#0b151d}#admP nav button{flex:1;border-radius:0;margin:0;background:none;border-bottom:3px solid transparent}#admP nav button[aria-pressed=true]{border-color:#f2c14e;color:#f2c14e}
+#admP section,#admP .who{padding:4px 14px 12px}#admP [hidden]{display:none}#admP label{display:block;margin:10px 0 4px;color:#9fb8c4}
+#admP input,#admP select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #385366;background:#0b151d;color:#fff;font-size:16px;margin-bottom:6px}
+#admP button{border:0;border-radius:10px;padding:12px;margin:4px 0;width:100%;background:#27404f;color:#fff;font:600 15px system-ui,Arial}#admP header button{width:auto;background:#201600}
+#admP .chips,#admP .two{display:flex;gap:6px}#admP .chips button{padding:9px 2px;font-size:13px}#admP button.ok{background:#1f8f5f}#admP button.no{background:#b83a3a}
+</style>
 <script id="admin">(()=>{
 const FX={x2:'💰 Gains x2',x5:'🔥 Gains x5',x10:'🌋 Gains x10',chance:'🍀 Super chance',jack:'🎯 Coup doré (1 sur 10 : x20)',pluie:'🌧 Pluie de jetons (+2x la mise)',cash:'🛟 Cashback 50 %',gratis:'🎁 Spins gratuits',malus:'💀 Malchance (gains ÷2)'};
 const OB=[['b:ocean','Fond océan'],['b:foret','Fond forêt'],['b:lave','Fond volcan'],['b:or','Cadre doré'],['b:neon','Cadre néon'],['t:0','Objet troc 🍀'],['t:1','Objet troc 🧲'],['t:2','Objet troc 🐾'],['t:3','Objet troc 🌟']];
@@ -1850,7 +1856,7 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 const me=()=>{const c=get('rp:cloud',null),l=get('rp:last','');return String((c&&c.name)||l||'').trim().toLowerCase()};
 const box=n=>Object.assign({fx:{},wheel:0,items:[],coins:0},get('adm:'+n,{}));
 const mk=(t,id)=>{const e=document.createElement(t);e.id=id;e.hidden=true;document.body.appendChild(e);return e};
-const B=mk('button','admB'),W=mk('button','admW'),P=mk('div','admP');B.className=W.className='goldbtn';B.textContent='👑 ADMIN';
+const B=mk('button','admB'),W=mk('button','admW'),P=mk('div','admP');B.className=W.className='goldbtn';B.textContent='👑 ADMIN V3';
 let unlocked=false,running=false;
 async function bonus(m,k,den){if(busy||running)return toast('Attends la fin du tour.');running=true;
  showScreen('slots');loadMachine(m);const M=MACH[m],o=BUY[M.kind][k],nl=+$('lineSel').value||1,t=den*150;
@@ -1882,14 +1888,24 @@ W.onclick=async()=>{const n=me(),d=box(n);if(!d.wheel||busy||running)return;d.wh
 const opt=(l)=>l.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
 function draw(){const names=new Set(['qolux']);Object.keys(localStorage).forEach(k=>{const m=k.match(/^(?:boutique|xfree|adm):(.+)/);if(m&&m[1]!=='invite')names.add(m[1])});
  const bon=[];MACH.forEach((M,m)=>BUY[M.kind].forEach((o,k)=>bon.push([m+'-'+k,M.top.replace(/[^\p{L} ]/gu,'').trim()+' : '+o.l])));
- P.innerHTML='<div><h2>👑 Panneau admin</h2><h3>Mon bonus</h3>Dénomination<select id="aD">'+opt(DEN.map(d=>[d,fmt(d)]))+'</select><select id="aB">'+opt(bon)+'</select><button class="goldbtn" data-a="bonus">Lancer le bonus</button><button class="goldbtn" data-a="myst">🎡 Lancer la roue mystère</button><h3>Donner à un joueur</h3><input id="aN" list="aL" value="qolux" placeholder="Pseudo"><datalist id="aL">'+[...names].map(n=>'<option>'+n.replace(/[<>"&]/g,'')+'</option>').join('')+'</datalist><select id="aF">'+opt(Object.entries(FX))+'</select><input id="aS" type="number" value="20" min="1" aria-label="Nombre de spins"><button class="goldbtn" data-a="fx">Donner l’effet (spins)</button><button class="goldbtn" data-a="clear">Retirer ses effets</button><select id="aO">'+opt(OB)+'</select><button class="goldbtn" data-a="obj">Donner l’objet</button><button class="goldbtn" data-a="wheel">Offrir une roue mystère</button><input id="aC" type="number" value="1000" min="1" aria-label="Jetons"><button class="goldbtn" data-a="coins">Donner des jetons</button><br><br><button class="goldbtn" data-a="x">FERMER</button></div>'}
+ Object.keys(get('rp:stats',{})).forEach(n=>names.add(n));
+ const btn=(a,t,c)=>'<button data-a="'+a+'" class="'+(c||'')+'">'+t+'</button>';
+ P.innerHTML='<div><header><b>Admin</b><small>version du 30/12</small>'+btn('x','Fermer')+'</header>'+
+ '<nav>'+[['m','Argent'],['c','Cadeaux'],['b','Mes bonus']].map(([k,t])=>'<button data-t="'+k+'">'+t+'</button>').join('')+'</nav>'+
+ '<div class="who"><label for="aN">Joueur</label><input id="aN" list="aL" placeholder="Pseudo exact" autocomplete="off"><datalist id="aL">'+[...names].map(n=>'<option>'+n.replace(/[<>"&]/g,'')+'</option>').join('')+'</datalist></div>'+
+ '<section data-s="m"><label for="aC">Montant en €</label><input id="aC" type="number" inputmode="decimal" value="1000" min="1"><div class="chips">'+[100,1000,10000,100000].map(v=>'<button data-v="'+v+'">'+fmt(v)+'</button>').join('')+'</div><div class="two">'+btn('coins','Donner','ok')+btn('take','Retirer','no')+'</div></section>'+
+ '<section data-s="c"><label>Effet et nombre de tours</label><select id="aF">'+opt(Object.entries(FX))+'</select><input id="aS" type="number" value="20" min="1"><div class="two">'+btn('fx','Donner l’effet','ok')+btn('clear','Retirer les effets','no')+'</div><label>Objet</label><select id="aO">'+opt(OB)+'</select>'+btn('obj','Donner l’objet')+btn('wheel','Offrir une roue mystère')+'</section>'+
+ '<section data-s="b"><label>Dénomination</label><select id="aD">'+opt(DEN.map(d=>[d,fmt(d)]))+'</select><label>Bonus</label><select id="aB">'+opt(bon)+'</select>'+btn('bonus','Lancer le bonus','ok')+btn('myst','Lancer la roue mystère')+'</section></div>';
+ tab('m')}
+const tab=k=>{P.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s!==k);P.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===k));P.querySelector('.who').hidden=k==='b'};
 B.onclick=()=>{const M1=$('rpMenu');if(M1&&!M1.hidden)$('rpGo').click();draw();P.hidden=false};
 P.onclick=async e=>{const a=e.target.dataset.a;
- if(a==='coins'&&me()==='qolux'){const n=$('aN').value.trim().toLowerCase(),v=Math.round(+$('aC').value*100)/100;
+ if(e.target.dataset.t)return tab(e.target.dataset.t);if(e.target.dataset.v){$('aC').value=e.target.dataset.v;return}
+ if((a==='coins'||a==='take')&&me()==='qolux'){const w=a==='take'?-1:1;const n=$('aN').value.trim().toLowerCase(),v=Math.round(+$('aC').value*100)/100;
   if(!n||!(v>0&&v<=1e8))return toast('Écris un pseudo et un montant (max 100 000 000).');
-  if(n==='qolux'){const d=box(n);d.coins+=v;set('adm:'+n,d);return}
-  let ok=false;try{ok=await window.__gift(n,v)}catch(x){}
-  return toast(ok?'Argent envoyé à '+n+' ✓':'Envoi raté : connecte ton compte en ligne.')}
+  if(n==='qolux'){balance=__R(Math.max(0,balance+w*v));updateBalance();return toast('Solde : '+fmt(balance))}
+  let ok=false;try{ok=await window.__gift(n,w*v)}catch(x){}
+  return toast(ok?(w<0?'Retrait envoyé à ':'Argent envoyé à ')+n+' ✓':'Envoi raté : connecte ton compte en ligne.')}
  if(!a||me()!=='qolux')return;if(a==='x')return P.hidden=true;
  if(a==='bonus'||a==='myst'){const den=+$('aD').value,[m,k]=$('aB').value.split('-').map(Number);P.hidden=true;return a==='myst'?mystery(den):bonus(m,k,den)}
  const n=$('aN').value.trim().toLowerCase();if(!n)return toast('Écris un pseudo.');const d=box(n);
@@ -3935,7 +3951,7 @@ setInterval(()=>{const show=moi()&&enJeu();btn.hidden=!show;if(!show)p.hidden=tr
 const recevoir=async()=>{const c=window.__rpCloud&&await window.__rpCloud();if(!c||!enJeu())return;const n=c.name.toLowerCase(),K='rp:cadeaux:'+n;
  const q=(await lire(c)).find(x=>x.name.toLowerCase()==='qolux');if(!q)return;const ev=q.event&&q.event.until>Date.now()?q.event:null;
  window.__mult=ev?Math.min(2,ev.mult||1):1;window.__luck=ev?ev.luck||0:0;banniere.hidden=!ev;if(ev)banniere.textContent=ev.luck?'🍀 CHANCE BOOSTÉE':'💸 GAINS x'+String(window.__mult).replace('.',',');
- for(const x of q.gifts||[]){const vu=g(K)||[];if((x.to!==n&&!(x.to==='*'&&Date.now()-x.id<864e5))||vu.includes(x.id)||!(x.v>0&&x.v<=1e8))continue;put(K,vu.concat(x.id));balance+=x.v;updateBalance();toast('🎁 Qolux t’offre '+fmt(x.v))}};
+ for(const x of q.gifts||[]){const vu=g(K)||[];if((x.to!==n&&!(x.to==='*'&&Date.now()-x.id<864e5))||vu.includes(x.id)||!(x.v&&Math.abs(x.v)<=1e8))continue;put(K,vu.concat(x.id));balance=__R(Math.max(0,balance+x.v));updateBalance();toast(x.v>0?'🎁 Qolux t’offre '+fmt(x.v):'Qolux t’a retiré '+fmt(-x.v))}};
 setInterval(()=>recevoir().catch(()=>{}),20000);setTimeout(()=>recevoir().catch(()=>{}),5000);
 })();
 </script>
