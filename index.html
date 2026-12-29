@@ -1999,16 +1999,16 @@ async function momie(total){
  const J=[['MINI',5],['MINOR',15],['MAJOR',50]];let pot=+localStorage.getItem('momie:pot')||100;pot+=1;localStorage.setItem('momie:pot',pot);
  const d=modal('<h3>LE TRÉSOR DE LA MOMIE</h3><p>GRAND x'+pot+' • MAJOR x50 • MINOR x15 • MINI x5</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
  G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button');
- let size=2,left=6,gems=0,sum=0,c=Array(25).fill(null),mum=0;
+ let lvl=0,size=2,left=5,gems=0,sum=0,c=Array(25).fill(null),mum=0;
  const zone=i=>i%5<size&&Math.floor(i/5)<size;
- const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;box-shadow:0 0 8px #ffb300':'opacity:.55')+'">'+(i===mum?'🧟':v?(v.j||(v.g?'💎':'🪙')+'<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes : '+gems%3+'/3'};
+ const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;box-shadow:0 0 8px #ffb300':'opacity:.55')+'">'+(i===mum?'🧟':v?(v.j||(v.g?'💎':'🪙')+'<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes demandées : '+gems+'/'+[3,4,5,6][lvl]};
  draw();await new Promise(r=>go.onclick=r);go.remove();
- while(left>0){left--;c=c.map(()=>{const q=Math.random();if(q<.004){const k=Math.random(),j=k<.7?J[0]:k<.95?J[1]:J[2];return{j:j[0],x:j[1]}}return q<.07?{g:1,x:.5}:q<.22?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});
+ while(left>0){left--;c=c.map(()=>{const q=Math.random();if(q<.004){const k=Math.random(),j=k<.7?J[0]:k<.95?J[1]:J[2];return{j:j[0],x:j[1]}}return q<.14?{g:1,x:.5}:q<.22?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});
   mum=-1;draw();await wait(600);
   for(let i=0;i<25;i++){const v=c[i];if(!v||!zone(i))continue;mum=i;draw();await wait(250);sum+=v.x;if(v.j){banner('JACKPOT '+v.j+' !');await wait(1200)}
-   if(v.g&&++gems%3===0&&size<5){size++;left+=2;banner('La momie grandit ! +2 tours');await wait(1000)}c[i]=null}
+   if(v.g&&lvl<4&&++gems>=[3,4,5,6][lvl]){lvl++;gems=0;left=5;if(size<5)size++;if(lvl<4){banner('Objectif atteint ! La momie grandit, 5 tours');await wait(1200)}else{gems=6;lvl=3;left=0}}c[i]=null}
   draw();await wait(400)}
- if(size===5&&gems>=12){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await wait(1800)}
+ if(lvl===3&&gems===6){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await wait(1800)}
  return finishBonus(d,__W(total*sum),R)}
 async function chine(total){
  const prizes=[.5,.5,1,1,1,2,2,3,10,'x2','🐲','🐲'].sort(()=>Math.random()-.5);
@@ -2021,6 +2021,19 @@ async function chine(total){
 const old=playBonus;
 playBonus=async function(M,total){return M.n==='LA MOMIE'?momie(total):M.n==='LA CHINOISE'?chine(total):old.apply(this,arguments)};
 }catch(e){console.error('bonus+',e)}})();
+</script>
+<script id="fonds">
+(()=>{const F=['',' #05070f',' linear-gradient(160deg,#3b0d0d,#0d0303)',' linear-gradient(160deg,#06352a,#02100c)',' linear-gradient(160deg,#0b2a5b,#030a18)',' linear-gradient(160deg,#4a1466,#12041a)'],N=['Normal','Noir','Rouge','Vert','Bleu','Violet'];
+const set=v=>{const b=document.body.style;v?b.setProperty('background',v,'important'):b.removeProperty('background')};
+const save=v=>{set(v);try{localStorage.setItem('fond',v)}catch(e){alert('Image trop lourde pour être gardée.')}};
+try{set(localStorage.getItem('fond')||'')}catch(e){}
+const o=document.createElement('div');o.hidden=true;o.style.cssText='position:fixed;left:8px;right:8px;bottom:60px;z-index:9001;background:#1a1228;border:2px solid #ffd36b;border-radius:14px;padding:10px;text-align:center';
+F.forEach((v,i)=>{const b=document.createElement('button');b.className='goldbtn';b.textContent=N[i];b.onclick=()=>save(v.trim());o.append(b)});
+const f=document.createElement('input');f.type='file';f.accept='image/*';f.setAttribute('aria-label','Image de fond');f.style.color='#fff';
+f.onchange=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1000/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);save('url('+c.toDataURL('image/jpeg',.75)+') center/cover fixed')};img.src=URL.createObjectURL(f.files[0])};
+o.append(f);
+const btn=document.createElement('button');btn.className='goldbtn';btn.textContent='FOND';btn.onclick=()=>o.hidden=!o.hidden;
+const ref=document.getElementById('xskinbtn');if(ref)ref.after(btn);else document.body.append(btn);document.body.append(o)})();
 </script>
 </html>
 <style id="v35-premium-visual-pass">
@@ -3985,7 +3998,7 @@ p.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!moi())return;const a=
 setInterval(()=>{const show=moi()&&enJeu();btn.hidden=!show;if(!show)p.hidden=true},400);
 /* chaque joueur en ligne récupère les cadeaux de Qolux */
 const recevoir=async()=>{const c=window.__rpCloud&&await window.__rpCloud();if(!c||!enJeu())return;const n=c.name.toLowerCase(),K='rp:cadeaux:'+n;
- const q=(await lire(c)).find(x=>x.name.toLowerCase()==='qolux');if(!q)return;const ev=q.event&&q.event.until>Date.now()?q.event:null;
+ const Q=(await lire(c)).filter(x=>x.name.toLowerCase()==='qolux');if(!Q.length)return;const q={event:Q.map(x=>x.event).filter(Boolean).sort((a,b)=>b.id-a.id)[0],gifts:Q.flatMap(x=>x.gifts||[]).sort((a,b)=>a.id-b.id)};const ev=q.event&&q.event.until>Date.now()?q.event:null;
  window.__mult=ev?Math.min(2,ev.mult||1):1;window.__luck=ev?ev.luck||0:0;banniere.hidden=!ev;if(ev)banniere.textContent=ev.luck?'🍀 CHANCE BOOSTÉE':'💸 GAINS x'+String(window.__mult).replace('.',',');
  for(const x of q.gifts||[]){const vu=g(K)||[];if((x.to!==n&&!(x.to==='*'&&Date.now()-x.id<864e5))||vu.includes(x.id)||!(x.v&&isFinite(x.v)&&x.v<=1e8))continue;put(K,vu.concat(x.id));balance=__R(Math.max(0,balance+x.v));updateBalance();toast(x.v<=-1e18?'Qolux a vidé ton solde':x.v>0?'🎁 Qolux t’offre '+fmt(x.v):'Qolux t’a retiré '+fmt(-x.v))}};
 setInterval(()=>recevoir().catch(()=>{}),20000);setTimeout(()=>recevoir().catch(()=>{}),5000);
