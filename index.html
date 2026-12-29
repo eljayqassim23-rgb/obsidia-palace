@@ -1996,40 +1996,38 @@ loadMachine(cm)}catch(e){console.error('slots+',e)}})();
 BUY.royal[0].l='Bonus de la machine';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 async function momie(total){
- const J=[['MINI',5],['MINOR',15],['MAJOR',50]];let pot=+localStorage.getItem('momie:pot')||100;pot+=1;localStorage.setItem('momie:pot',pot);
- const d=modal('<h3>LE TRÉSOR DE LA MOMIE</h3><p>GRAND x'+pot+' • MAJOR x50 • MINOR x15 • MINI x5</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
- G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button');
- let lvl=0,size=2,left=5,gems=0,sum=0,c=Array(25).fill(null),mum=0;
+ let pot=+localStorage.getItem('momie:pot')||100;pot+=1;localStorage.setItem('momie:pot',pot);
+ const d=modal('<style>.mu{position:absolute;left:0;top:0;font-size:34px;transition:left .45s,top .45s;z-index:2;pointer-events:none;filter:drop-shadow(0 0 8px #ffd24a)}.mu b{display:block;animation:mub .6s infinite alternate}.mu.pr b{animation:mup .6s}@keyframes mub{to{transform:translateY(-6px) rotate(8deg)}}@keyframes mup{50%{transform:scale(1.9) rotate(360deg)}}</style><h3>LE TRÉSOR DE LA MOMIE</h3><p>GRAND x'+pot+' : réussis les 4 objectifs</p><div class="result"></div><div style="position:relative"><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><div class="mu"><b>🧟</b></div></div><button class="goldbtn">LANCER</button>'),
+ G=d.querySelector('.bx'),R=d.querySelector('.result'),M=d.querySelector('.mu'),go=d.querySelector('button');
+ const goal=[3,4,5,6];let lvl=0,size=2,left=5,gems=0,sum=0,c=Array(25).fill(null);
  const zone=i=>i%5<size&&Math.floor(i/5)<size;
- const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;box-shadow:0 0 8px #ffb300':'opacity:.55')+'">'+(i===mum?'🧟':v?(v.j||(v.g?'💎':'🪙')+'<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes demandées : '+gems+'/'+[3,4,5,6][lvl]};
- draw();await new Promise(r=>go.onclick=r);go.remove();
- while(left>0){left--;c=c.map(()=>{const q=Math.random();if(q<.004){const k=Math.random(),j=k<.7?J[0]:k<.95?J[1]:J[2];return{j:j[0],x:j[1]}}return q<.14?{g:1,x:.5}:q<.22?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});
-  mum=-1;draw();await wait(600);
-  for(let i=0;i<25;i++){const v=c[i];if(!v||!zone(i))continue;mum=i;draw();await wait(250);sum+=v.x;if(v.j){banner('JACKPOT '+v.j+' !');await wait(1200)}
-   if(v.g&&lvl<4&&++gems>=[3,4,5,6][lvl]){lvl++;gems=0;left=5;if(size<5)size++;if(lvl<4){banner('Objectif atteint ! La momie grandit, 5 tours');await wait(1200)}else{gems=6;lvl=3;left=0}}c[i]=null}
-  draw();await wait(400)}
- if(lvl===3&&gems===6){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await wait(1800)}
+ const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;background-color:#4a3308':'')+'">'+(v?(v.g?'💎':'🪙<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes : '+gems+'/'+goal[lvl]};
+ const walk=async i=>{const e=G.children[i];M.style.left=e.offsetLeft+e.offsetWidth/2-20+'px';M.style.top=e.offsetTop+e.offsetHeight/2-24+'px';await wait(480)};
+ const jump=async()=>{M.classList.add('pr');await wait(600);M.classList.remove('pr')};
+ const start=new Promise(r=>go.onclick=r);draw();await walk(0);await start;go.remove();
+ let done=false;
+ while(left>0&&!done){left--;c=c.map(()=>{const q=Math.random();return q<.022?{g:1,x:1}:q<.2?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});draw();await wait(700);
+  for(let i=0;i<25&&!done;i++){const v=c[i];if(!v||!(v.g||zone(i)))continue;await walk(i);sum+=v.x;c[i]=null;if(v.g)gems++;draw();await (v.g?jump():wait(120));
+   if(gems>=goal[lvl]){if(lvl===3)done=true;else{lvl++;gems=0;left=5;size=Math.min(5,size+1);banner('Objectif réussi ! La momie grandit');await jump();await wait(600);draw()}}}
+  await walk(0)}
+ if(done){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await jump();await wait(1500)}
  return finishBonus(d,__W(total*sum),R)}
 async function chine(total){
- const d=modal('<h3>LES PORTES DU DRAGON</h3><p>8 tours gratuits. Les portes restent et s’ouvrent toutes sur la même chose. 6 perles : bonus des perles.</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
- G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button');
- const S=['🐉','🀄','🧧','🐼'],PV=[.5,.5,1,1,2,3],pearl=()=>{const q=Math.random();return q<.01?{j:'MAJOR',x:40}:q<.05?{j:'MINOR',x:12}:q<.12?{j:'MINI',x:5}:{x:rnd(PV)}};
- const cell=v=>typeof v==='string'?v:'⚪<br>'+(v.j||'x'+v.x);
- const show=(g,door)=>G.innerHTML=g.map((v,i)=>'<i style="'+(door&&door[i]?'border-color:#ffd24a;background:#7a1017':'')+'">'+(v==='P'?'🚪':v?cell(v):'')+'</i>').join('');
- const door=Array(15).fill(false);let g=Array(15).fill(''),m=0,hold=false;
- show(g);await new Promise(r=>go.onclick=r);go.remove();
- for(let t=8;t>0&&!hold;t--){
-  g=g.map((_,i)=>{if(!door[i]&&Math.random()<.08)door[i]=true;return door[i]?'P':Math.random()<.13?pearl():rnd(S)});
-  R.innerHTML='Tours : '+(t-1)+' • gain : x'+m;show(g,door);await wait(800);
-  const same=Math.random()<.3?null:rnd(S);g=g.map((v,i)=>door[i]?(same||pearl()):v);show(g,door);
-  const n=g.filter(v=>typeof v!=='string').length;
-  if(n>=6)hold=true;else if(same){const k=g.filter(v=>v===same).length;if(k>=5)m+=Math.round(k/2)}
-  R.innerHTML='Tours : '+(t-1)+' • gain : x'+m+' • perles : '+n;await wait(1100)}
- if(hold){banner('BONUS DES PERLES !');await wait(1600);
-  g=g.map(v=>typeof v==='string'?'':v);let left=3;show(g);
-  while(left>0&&g.includes('')){R.innerHTML='Tours restants : '+left+'<br>15 perles = GRAND x200';await wait(900);left--;
-   g=g.map(v=>{if(!v&&Math.random()<.09){left=3;return pearl()}return v});show(g)}
-  m+=g.reduce((a,v)=>a+(v?v.x:0),0);if(!g.includes('')){m+=200;banner('GRAND JACKPOT !');await wait(1800)}}
+ const sym=rnd(['🐉','🀄','🧧','🐼']),S=['🐉','🀄','🧧','🐼','🎋','🥢'],val=()=>rnd([.5,.5,1,1,2,3,5,12]);
+ const d=modal('<style>.op{animation:op .5s}@keyframes op{from{transform:rotateY(90deg)}}</style><h3>LES PORTES DU DRAGON</h3><p>Les portes s’ouvrent toujours sur '+sym+'. 6 boules : bonus des boules.</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
+ G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button'),door=Array(15).fill(false);
+ let g=Array(15).fill(''),m=0;
+ const ball=v=>({x:v}),show=(open)=>G.innerHTML=g.map((v,i)=>'<i class="'+(open&&door[i]?'op':'')+'" style="'+(door[i]?'border-color:#ffd24a;background:#7a1017':'')+'">'+(v==='P'?'🚪':v&&v.x?'🔮<br>x'+v.x:v)+'</i>').join('');
+ const boules=async()=>{banner('BONUS DES BOULES !');await wait(1600);const keep=g;g=g.map(v=>v&&v.x?v:'');let left=3;show();
+  while(left>0&&g.includes('')){R.innerHTML='Boules • tours : '+left;await wait(900);left--;g=g.map(v=>{if(!v&&Math.random()<.09){left=3;return ball(val())}return v});show()}
+  m+=g.reduce((a,v)=>a+(v?v.x:0),0);if(!g.includes('')){m+=200;banner('GRAND JACKPOT !');await wait(1800)}g=keep;await wait(1200)};
+ show();await new Promise(r=>go.onclick=r);go.remove();
+ for(let t=7;t>=0;t--){
+  const free=door.map((x,i)=>x?-1:i).filter(i=>i>=0).sort(()=>Math.random()-.5);free.slice(0,Math.random()<.35?2:1).forEach(i=>door[i]=true);
+  g=g.map((_,i)=>door[i]?'P':Math.random()<.2?ball(val()):rnd(S));R.innerHTML='Tours : '+t+' • gain : x'+m;show();await wait(800);
+  g=g.map((v,i)=>door[i]?sym:v);const k=g.filter(v=>v===sym).length;if(k>=4)m+=Math.round((k-2)/2);
+  R.innerHTML='Tours : '+t+' • '+k+' '+sym+' • gain : x'+m;show(true);await wait(1100);
+  if(g.filter(v=>v&&v.x).length>=6)await boules()}
  return finishBonus(d,__W(total*m),R)}
 const old=playBonus;
 playBonus=async function(M,total){return M.n==='LA MOMIE'?momie(total):M.n==='LA CHINOISE'?chine(total):old.apply(this,arguments)};
