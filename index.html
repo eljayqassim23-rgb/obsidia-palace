@@ -1996,20 +1996,20 @@ loadMachine(cm)}catch(e){console.error('slots+',e)}})();
 BUY.royal[0].l='Bonus de la machine';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 async function momie(total){
- let pot=+localStorage.getItem('momie:pot')||100;pot+=1;localStorage.setItem('momie:pot',pot);
- const d=modal('<h3>PYRAMIDE DES GEMMES</h3><p>8 gemmes : Mini x5 · 12 : Minor x10 · 16 : Major x25<br>25 : GRAND progressif x'+pot+'</p><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><div class="result"></div><button class="goldbtn">LANCER</button>'),
+ const J=[['MINI',5],['MINOR',15],['MAJOR',50]];let pot=+localStorage.getItem('momie:pot')||100;pot+=1;localStorage.setItem('momie:pot',pot);
+ const d=modal('<h3>LE TRÉSOR DE LA MOMIE</h3><p>GRAND x'+pot+' • MAJOR x50 • MINOR x15 • MINI x5</p><div class="result"></div><div class="bx" style="grid-template-columns:repeat(5,1fr)"></div><button class="goldbtn">LANCER</button>'),
  G=d.querySelector('.bx'),R=d.querySelector('.result'),go=d.querySelector('button');
- const c=Array(25).fill(0);let rows=3,left=3;
- const val=()=>rnd([.2,.2,.2,.5,.5,.5,1,1,2,3]);
- [...Array(15).keys()].sort(()=>Math.random()-.5).slice(0,5).forEach(i=>c[i]=val());
- const count=()=>c.filter(x=>x).length,draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v?'g':'')+'">'+(v?'💎<br>x'+v:i<rows*5?'':'🔒')+'</i>').join('');R.textContent='Gemmes : '+count()+' • tours restants : '+left};
+ let size=2,left=6,gems=0,sum=0,c=Array(25).fill(null),mum=0;
+ const zone=i=>i%5<size&&Math.floor(i/5)<size;
+ const draw=()=>{G.innerHTML=c.map((v,i)=>'<i class="'+(v&&v.g?'g':'')+'" style="'+(zone(i)?'border-color:#ffd24a;box-shadow:0 0 8px #ffb300':'opacity:.55')+'">'+(i===mum?'🧟':v?(v.j||(v.g?'💎':'🪙')+'<br>x'+v.x):'')+'</i>').join('');R.innerHTML='Trésor : x'+Math.round(sum*10)/10+'<br>Tours : '+left+' • gemmes : '+gems%3+'/3'};
  draw();await new Promise(r=>go.onclick=r);go.remove();
- while(left>0&&count()<25){await wait(800);left--;for(let i=0;i<rows*5;i++)if(!c[i]&&Math.random()<.07){c[i]=val();left=3}
-  if(rows===3&&count()>=9){rows=4;left=3;banner('La pyramide grandit !')}else if(rows===4&&count()>=14){rows=5;left=3;banner('Pyramide complète !')}draw()}
- const n=count();let m=c.reduce((a,b)=>a+b,0),j='';
- if(n===25){m+=pot;j='GRAND';localStorage.setItem('momie:pot',100)}else if(n>=16){m+=25;j='MAJOR'}else if(n>=12){m+=10;j='MINOR'}else if(n>=8){m+=5;j='MINI'}
- if(j){banner('JACKPOT '+j+' !');await wait(1600)}
- return finishBonus(d,__W(total*m),R)}
+ while(left>0){left--;c=c.map(()=>{const q=Math.random();if(q<.004){const k=Math.random(),j=k<.7?J[0]:k<.95?J[1]:J[2];return{j:j[0],x:j[1]}}return q<.07?{g:1,x:.5}:q<.22?{x:[.2,.2,.5,.5,1,2][Math.floor(Math.random()*6)]}:null});
+  mum=-1;draw();await wait(600);
+  for(let i=0;i<25;i++){const v=c[i];if(!v||!zone(i))continue;mum=i;draw();await wait(250);sum+=v.x;if(v.j){banner('JACKPOT '+v.j+' !');await wait(1200)}
+   if(v.g&&++gems%3===0&&size<5){size++;left+=2;banner('La momie grandit ! +2 tours');await wait(1000)}c[i]=null}
+  draw();await wait(400)}
+ if(size===5&&gems>=12){sum+=pot;localStorage.setItem('momie:pot',100);banner('GRAND JACKPOT !');await wait(1800)}
+ return finishBonus(d,__W(total*sum),R)}
 async function chine(total){
  const prizes=[.5,.5,1,1,1,2,2,3,10,'x2','🐲','🐲'].sort(()=>Math.random()-.5);
  const d=modal('<h3>LES PORTES DU TEMPLE</h3><p>Ouvre les portes. Au 2e dragon, c’est fini. x2 double ta cagnotte.</p><div class="bx" style="grid-template-columns:repeat(3,1fr)">'+prizes.map((x,i)=>'<div class="pt"><span></span><button aria-label="Porte '+(i+1)+'" data-i="'+i+'">🏮</button></div>').join('')+'</div><div class="result">Cagnotte : x0</div>'),R=d.querySelector('.result');
